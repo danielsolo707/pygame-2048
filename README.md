@@ -2,7 +2,7 @@
 
 Classic **2048** puzzle game built in Python with Pygame.
 
-This was my **first real Python project**. It started as a single script and is now a small, clean package: pure board logic (unit-tested), a desktop UI, and a [playable web demo](https://danielsolo707.github.io/pygame-2048/) on GitHub Pages.
+This project started as a single script and is now a small Python package with pure board logic (unit-tested), a desktop UI, and a [playable web demo](https://danielsolo707.github.io/pygame-2048/) on GitHub Pages.
 
 [![Play demo](https://img.shields.io/badge/GitHub%20Pages-Play%20demo-edc22e?style=for-the-badge)](https://danielsolo707.github.io/pygame-2048/)
 [![Python](https://img.shields.io/badge/Python-3.9%2B-blue?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
