@@ -121,4 +121,4 @@ Inspired by the original [2048 by Gabriele Cirulli](https://github.com/gabrielec
 
 ---
 
-**Author:** [Daniel Soleimany](https://github.com/danielsolo707) · [danielsoleimani.ir](https://danielsoleimani.ir/)
+**Author:** [Daniel Soleimany](https://github.com/danielsolo707)
