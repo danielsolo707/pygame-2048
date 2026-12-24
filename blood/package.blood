@@ -1,0 +1,6 @@
+Package {
+    name: "game2048"
+    version: "0.1.0"
+    entry: "game2048.main"
+    deps: []
+}

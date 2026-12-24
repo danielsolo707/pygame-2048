@@ -1,0 +1,21 @@
+[package]
+name = "time-journey-2048"
+version = "1.0.0"
+edition = "2021"
+description = "2048 Time Journey - Rust station: a complete terminal 2048 in pure std Rust, zero dependencies"
+license = "MIT"
+
+[[bin]]
+name = "game2048"
+path = "src/main.rs"
+
+# Zero external dependencies on purpose: only the Rust standard library.
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+# panic stays "unwind" (default) so the terminal-restore Drop guard
+# still runs if anything ever panics.

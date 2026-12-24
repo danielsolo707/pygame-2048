@@ -1,0 +1,376 @@
+namespace game2048
+
+// 2048 in the terminal, written in Blood (pre-alpha, v0.0.22).
+// Board is a flat Vec<u64> of 16 cells, row-major. 0 means empty.
+// Directions: 0 = up, 1 = down, 2 = right, 3 = left (arrow-key order).
+
+pub struct Game {
+    board: Vec<u64>
+    score: u64 = 0
+    best: u64 = 0
+    moves: u64 = 0
+    won: bool = false
+    over: bool = false
+    quit: bool = false
+    esc: u64 = 0
+    rng: std.rand.Rng
+}
+
+pub fn new_game(seed: u64) -> Game {
+    let g = Game { board: Vec.filled(16, 0u64), rng: std.rand.seeded(seed) }
+    g.reset()
+    g
+}
+
+pub fn Game.reset(mut g: Game) {
+    g.board = Vec.filled(16, 0u64)
+    g.score = 0
+    g.moves = 0
+    g.won = false
+    g.over = false
+    g.esc = 0
+    g.spawn()
+    g.spawn()
+}
+
+pub fn Game.spawn(mut g: Game) {
+    let empties: Vec<u64> = []
+    for i in 0..16 {
+        if g.board[i] == 0 {
+            empties.push(i)
+        }
+    }
+    if empties.len() == 0 {
+        return
+    }
+    let pick = empties[g.rng.below(empties.len())]
+    g.board[pick] = if g.rng.below(10) == 0 { 4 } else { 2 }
+}
+
+// Cell index for position k (0 = edge the tiles slide toward) on a line.
+fn cell_index(dir: u64, line: u64, k: u64) -> u64 {
+    if dir == 0 {
+        k * 4 + line
+    } else if dir == 1 {
+        (3 - k) * 4 + line
+    } else if dir == 2 {
+        line * 4 + (3 - k)
+    } else {
+        line * 4 + k
+    }
+}
+
+// Slide and merge every line toward dir. Returns true if the board changed.
+pub fn Game.slide(mut g: Game, dir: u64) -> bool {
+    let changed: bool = false
+    for line in 0..4 {
+        let vals: Vec<u64> = Vec.filled(4, 0u64)
+        let n: u64 = 0
+        for k in 0..4 {
+            let v = g.board[cell_index(dir, line, k)]
+            if v != 0 {
+                vals[n] = v
+                n += 1
+            }
+        }
+        let out: Vec<u64> = Vec.filled(4, 0u64)
+        let m: u64 = 0
+        let i: u64 = 0
+        while i < n {
+            if i + 1 < n && vals[i] == vals[i + 1] {
+                let merged = vals[i] * 2
+                out[m] = merged
+                g.score += merged
+                if merged >= 2048 {
+                    g.won = true
+                }
+                i += 2
+            } else {
+                out[m] = vals[i]
+                i += 1
+            }
+            m += 1
+        }
+        for k in 0..4 {
+            let id = cell_index(dir, line, k)
+            if g.board[id] != out[k] {
+                changed = true
+            }
+            g.board[id] = out[k]
+        }
+    }
+    if g.score > g.best {
+        g.best = g.score
+    }
+    changed
+}
+
+pub fn Game.can_move(g: Game) -> bool {
+    for r in 0..4 {
+        for c in 0..4 {
+            let v = g.board[r * 4 + c]
+            if v == 0 {
+                return true
+            }
+            if c + 1 < 4 && g.board[r * 4 + c + 1] == v {
+                return true
+            }
+            if r + 1 < 4 && g.board[(r + 1) * 4 + c] == v {
+                return true
+            }
+        }
+    }
+    false
+}
+
+pub fn Game.apply_move(mut g: Game, dir: u64) {
+    if g.over {
+        return
+    }
+    if g.slide(dir) {
+        g.moves += 1
+        g.spawn()
+        if !g.can_move() {
+            g.over = true
+        }
+    }
+}
+
+// One input byte at a time; esc tracks a split ESC [ X arrow sequence.
+pub fn Game.handle_byte(mut g: Game, b: u8) {
+    if g.esc == 1 {
+        if b == 91u8 || b == 79u8 {
+            g.esc = 2
+        } else {
+            g.esc = 0
+        }
+        return
+    }
+    if g.esc == 2 {
+        g.esc = 0
+        if b == 65u8 {
+            g.apply_move(0)
+        } else if b == 66u8 {
+            g.apply_move(1)
+        } else if b == 67u8 {
+            g.apply_move(2)
+        } else if b == 68u8 {
+            g.apply_move(3)
+        }
+        return
+    }
+    if b == 27u8 {
+        g.esc = 1
+    } else if b == 3u8 || b == 4u8 || b == 113u8 || b == 81u8 {
+        g.quit = true
+    } else if b == 114u8 || b == 82u8 {
+        g.reset()
+    } else if b == 119u8 || b == 87u8 {
+        g.apply_move(0)
+    } else if b == 115u8 || b == 83u8 {
+        g.apply_move(1)
+    } else if b == 100u8 || b == 68u8 {
+        g.apply_move(2)
+    } else if b == 97u8 || b == 65u8 {
+        g.apply_move(3)
+    }
+}
+
+fn tile_bg(v: u64) -> u64 {
+    if v == 0 {
+        237
+    } else if v == 2 {
+        223
+    } else if v == 4 {
+        222
+    } else if v == 8 {
+        215
+    } else if v == 16 {
+        209
+    } else if v == 32 {
+        203
+    } else if v == 64 {
+        196
+    } else if v == 128 {
+        227
+    } else if v == 256 {
+        226
+    } else if v == 512 {
+        220
+    } else if v == 1024 {
+        214
+    } else if v == 2048 {
+        46
+    } else {
+        51
+    }
+}
+
+fn spaces(n: u64) -> str {
+    let s: str = ""
+    for _i in 0..n {
+        s.push(" ")
+    }
+    s
+}
+
+fn centered(v: u64) -> str {
+    if v == 0 {
+        return spaces(8)
+    }
+    let text: str = "$v"
+    let left = (8 - text.len()) / 2
+    let s: str = spaces(left)
+    s.push(text)
+    s.push(spaces(8 - left - text.len()))
+    s
+}
+
+pub fn Game.render(g: Game) -> str {
+    let s: str = "\u{1b}[H"
+    s.push("  \u{1b}[1;38;5;214m2048\u{1b}[0m  in Blood (pre-alpha)\r\n")
+    s.push("  Score: ${g.score}   Best: ${g.best}   Moves: ${g.moves}\r\n\r\n")
+    for r in 0..4 {
+        for sub in 0..3 {
+            s.push("  ")
+            for c in 0..4 {
+                let v = g.board[r * 4 + c]
+                let fg: u64 = if v <= 4 { 59 } else { 255 }
+                s.push("\u{1b}[1;48;5;${tile_bg(v)};38;5;${fg}m")
+                if sub == 1 {
+                    s.push(centered(v))
+                } else {
+                    s.push(spaces(8))
+                }
+                s.push("\u{1b}[0m ")
+            }
+            s.push("\r\n")
+        }
+        s.push("\r\n")
+    }
+    if g.over {
+        s.push("  \u{1b}[1;38;5;203mGame over!\u{1b}[0m  Press R to restart, Q to quit.\r\n")
+    } else if g.won {
+        s.push("  \u{1b}[1;38;5;46mYou made 2048!\u{1b}[0m  Keep going, or R to restart.\r\n")
+    } else {
+        s.push("  Merge the tiles to reach 2048.\r\n")
+    }
+    s.push("  WASD / arrow keys move    R restart    Q quit\r\n")
+    s.push("\u{1b}[J")
+    s
+}
+
+fn run(mut g: Game) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("\u{1b}[2J\u{1b}[?25l")?
+    let buf = std.bytes.Bytes.new()
+    while !g.quit {
+        std.sys.Stdio.write_out(g.render())?
+        let n = std.sys.Stdio.read_in(mut buf)?
+        if n == 0 {
+            break
+        }
+        let bytes = buf.view_of()
+        for i in 0..bytes.len() {
+            g.handle_byte(bytes[i])
+            if g.quit {
+                break
+            }
+        }
+        buf.clear()
+    }
+    std.sys.Stdio.write_out("\u{1b}[?25h\r\nThanks for playing!\r\n")?
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Tty, std.sys.Clock } {
+    let g = new_game(std.sys.Clock.now())
+    let fd = std.os.from_raw(0)
+    let saved: Option<std.sys.TtyMode> = try {
+        .Some(std.sys.Tty.raw_mode(fd)?)
+    } catch {
+        std.sys.IoError { .. } => .None
+    }
+    let code: u8 = try {
+        run(mut g)?
+        0u8
+    } catch {
+        std.sys.IoError { .. } => 1u8
+    }
+    match saved {
+        .Some(mode) => {
+            let _ignored = try {
+                std.sys.Tty.restore(fd, mode)?
+                true
+            } catch {
+                std.sys.IoError { .. } => false
+            }
+        }
+        .None => {}
+    }
+    let _raw = std.os.into_raw(move fd)
+    code
+}
+
+test "merge left" {
+    let cells: Vec<u64> = [2, 2, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let g = Game { board: move cells, rng: std.rand.seeded(7) }
+    assert g.slide(3)
+    assert g.board[0] == 4u64
+    assert g.board[1] == 4u64
+    assert g.board[2] == 0u64
+    assert g.score == 4u64
+}
+
+test "merge right and up" {
+    let cells: Vec<u64> = [2, 2, 4, 4, 8, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0]
+    let g = Game { board: move cells, rng: std.rand.seeded(7) }
+    assert g.slide(2)
+    assert g.board[2] == 4u64
+    assert g.board[3] == 8u64
+    assert g.slide(0)
+    assert g.board[3] == 16u64
+    assert g.board[7] == 8u64
+    assert g.score == 28u64
+}
+
+test "no double merge in one move" {
+    let cells: Vec<u64> = [2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let g = Game { board: move cells, rng: std.rand.seeded(7) }
+    assert g.slide(3)
+    assert g.board[0] == 4u64
+    assert g.board[1] == 4u64
+    assert g.board[2] == 0u64
+}
+
+test "unchanged slide reports false" {
+    let cells: Vec<u64> = [2, 4, 8, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let g = Game { board: move cells, rng: std.rand.seeded(7) }
+    assert !g.slide(3)
+}
+
+test "win and game over detection" {
+    let cells: Vec<u64> = [1024, 1024, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let g = Game { board: move cells, rng: std.rand.seeded(7) }
+    assert g.slide(3)
+    assert g.won
+    assert g.board[0] == 2048u64
+    let full: Vec<u64> = [2, 4, 2, 4, 4, 2, 4, 2, 2, 4, 2, 4, 4, 2, 4, 2]
+    let h = Game { board: move full, rng: std.rand.seeded(7) }
+    assert !h.can_move()
+}
+
+test "new game spawns two tiles, keys work" {
+    let g = new_game(42)
+    let tiles: u64 = 0
+    for i in 0..16 {
+        if g.board[i] != 0 {
+            tiles += 1
+        }
+    }
+    assert tiles == 2u64
+    g.handle_byte(27u8)
+    g.handle_byte(91u8)
+    g.handle_byte(68u8)
+    assert g.esc == 0u64
+    g.handle_byte(113u8)
+    assert g.quit
+}

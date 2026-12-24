@@ -1,124 +1,213 @@
-# 2048 — Python / Pygame
+# 2048: A Time Journey
 
-Classic **2048** puzzle game built in Python with Pygame.
+**▶ Play it in your browser: https://danielsolo707.github.io/pygame-2048/**
 
-This project started as a single script and is now a small Python package with pure board logic (unit-tested), a desktop UI, and a [playable web demo](https://danielsolo707.github.io/pygame-2048/) on GitHub Pages.
+What if I had learned to program twenty years ago? Ten years ago? Five
+years ago? This year?
 
-[![Play demo](https://img.shields.io/badge/GitHub%20Pages-Play%20demo-edc22e?style=for-the-badge)](https://danielsolo707.github.io/pygame-2048/)
-[![Python](https://img.shields.io/badge/Python-3.9%2B-blue?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
+Same person. Same first game. Nine different answers.
 
----
+This repository holds one small game — 2048, the sliding-tile puzzle —
+rebuilt nine times, each time in the tools and idiom of a different era.
+Not ports in the strict sense: each station asks *how would this game
+have been written by someone learning to program then?* A tarball and a
+Makefile. A university Java course. A single HTML file. A language so new
+it warns you not to use it.
 
-## Play
+The rules never change. Slide the tiles, merge equal neighbours once per
+move, a new 2 (90%) or 4 (10%) appears, reach 2048 if you can. Everything
+else — the language, the terminal tricks, the size of the binary, the
+shape of the code — is the era talking.
 
-| Where | How |
-|--------|-----|
-| **Browser** | [danielsolo707.github.io/pygame-2048](https://danielsolo707.github.io/pygame-2048/) |
-| **Desktop** | Run locally with Pygame (below) |
+## The heart of the journey
 
-### Controls
+One of these nine is not a reconstruction. It's the real thing.
 
-| Key | Action |
-|-----|--------|
-| Arrow keys / WASD | Move tiles |
-| `R` | Restart |
-| Enter / Space | Continue after you reach 2048 |
-| Esc / `Q` | Quit (desktop) |
+The **Python + Pygame** version in the root of this repository
+([`main.py`](../main.py) and [`game/`](../game/)) is the first program I
+ever wrote — built by hand, without AI assistance, back when every bug
+was mine and every fix felt like a small victory.
 
----
+> **This is where I started.**
 
-## Run locally
+Every other station in this journey orbits that one. The assembly version
+asks how far down the machine goes. The Rust and Blood versions ask where
+things are heading. But the Python game is the origin point: proof that
+the journey began with one person, one editor, and a grid of numbers that
+finally merged the way they were supposed to.
 
-```bash
-# clone
-git clone https://github.com/danielsolo707/pygame-2048.git
-cd pygame-2048
+## The nine stations
 
-# (optional) virtual environment
-python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# macOS / Linux:
-# source .venv/bin/activate
+| # | Era | Language | Lines | Size | Station |
+|---|-----|----------|------:|-----:|---------|
+| 1 | The deep past | x86-64 Assembly | 1,172 | 13,104 B | [`asm/`](asm/) |
+| 2 | c. 2006 | C | 458 | 21,768 B | [`c/`](c/) |
+| 3 | c. 2010 | C++ | 660 | 45,696 B | [`cpp/`](cpp/) |
+| 4 | c. 2012 | Java | 858 | 24,637 B of classes + the JVM | [`java/`](java/) |
+| 5 | c. 2016 | JavaScript + Canvas | 473 | 18,798 B | [`web/`](web/) |
+| 6 | c. 2022 | Python + Pygame | 460 | 14,244 B of source | [`main.py`](../main.py) + [`game/`](../game/) |
+| 7 | The modern era | Go | 456 + 129 | 1,605,784 B | [`go-or-ts/`](go-or-ts/) |
+| 8 | 2026 | Rust | 672 | 377,824 B | [`rust/`](rust/) |
+| 9 | Now, pre-alpha | Blood 0.0.22 | 376 | 146,112 B | [`blood/`](blood/) |
 
-pip install -r requirements.txt
-python main.py
+Sizes are measured as built, and they are not all measuring the same
+thing — that is rather the point. Most are standalone binaries. Java's
+number is just its compiled classes; the JVM it needs is not counted.
+The web version is one self-contained HTML file. Python's is source code,
+with the interpreter and Pygame living outside it. Go ships its runtime
+inside a single static binary, and you can see exactly what that costs —
+and what it buys.
+
+## Travelling the line
+
+### 1. Assembly — the deep past
+
+No libc. No libraries. Direct syscalls, a board of sixteen bytes, and
+1,172 lines to earn a 13 KB binary. This is programming with nothing
+between you and the machine: raw terminal mode via `ioctl`, randomness
+from `getrandom`, each frame built in memory and sent out in a single
+`write`. Everything later stations get for free, this one builds by hand.
+
+```sh
+cd asm && make && ./2048
 ```
 
-Requires **Python 3.9+**.
+### 2. C — c. 2006
 
----
+The freeware Unix program of its day: one `.c` file, a Makefile, ANSI
+colour, a best score in a dotfile in your home directory. You downloaded
+a tarball, ran `make`, and played. (An honest footnote: ncurses would
+have been the canonical choice, but its development headers weren't
+available in the build environment, so this station uses the other
+period-correct approach — ANSI escapes plus `termios` raw mode. The
+folder's README tells the whole story.)
 
-## Project layout
-
-```
-pygame-2048/
-├── main.py              # entry point
-├── game/
-│   ├── logic.py         # pure board logic (no Pygame)
-│   ├── ui.py            # Pygame window, input, overlays
-│   └── constants.py     # sizes, colors, win value
-├── tests/
-│   └── test_logic.py    # pytest — merges, win/lose, score
-├── docs/                # GitHub Pages site + browser demo
-│   ├── index.html
-│   ├── styles.css
-│   └── game.js
-├── requirements.txt
-└── README.md
+```sh
+cd c && make && ./2048
 ```
 
-**Design idea:** keep rules in `logic.py` so they can be tested without opening a window. The UI only draws state and sends moves.
+### 3. C++ — c. 2010
 
----
+The game-programming book era: small clean classes, each with one job —
+`Board` for the rules, a renderer for the terminal, no framework. The
+board is drawn three terminal rows per tile in truecolor, like the web
+original shrunk into your terminal. Object orientation as it was taught:
+structure first, and the structure is what makes the logic testable.
 
-## Features
-
-- Classic 4×4 rules (slide, merge once per tile per move, spawn 2/4)
-- Score + **best score** saved locally (desktop)
-- Win banner at 2048 (keep playing or restart)
-- Game over when no moves remain (including full board with no merges)
-- Safe tile colors for high values (no crash past 512)
-- Browser demo with keyboard, on-screen buttons, and swipe
-
----
-
-## Tests
-
-```bash
-pip install -r requirements.txt
-pytest -q
+```sh
+cd cpp && make && ./2048
 ```
 
-CI runs lint + tests on Python 3.9–3.11 (see `.github/workflows/`).
+### 4. Java — c. 2012
 
----
+The university / enterprise stop. Plain classes with Javadoc, no build
+tool, nothing newer than Java 7. It runs anywhere the JVM runs — and
+quietly reveals the era's bargain: 24,637 B of classes, plus an entire
+virtual machine underneath. Java has no portable raw-terminal API, so
+single keypresses are coaxed out of `stty`, with a line-mode fallback
+when that isn't possible.
 
-## GitHub Pages
+```sh
+cd java && javac Main.java && java Main
+```
 
-The site under `docs/` is served at:
+### 5. JavaScript + Canvas — c. 2016
 
+The mid-2010s web: one HTML file, vanilla JavaScript, a `<canvas>`, no
+libraries, no build step, no network requests. Tiles became objects with
+identity, so they could *slide* and *pop* instead of teleporting. This is
+also the version you can play right now, with nothing installed:
 **https://danielsolo707.github.io/pygame-2048/**
 
-Source → repo Settings → Pages → Deploy from branch `main` / folder `/docs` (or use the included workflow if enabled).
+```sh
+# open web/index.html in any browser — that's the whole install
+```
 
----
+### 6. Python + Pygame — c. 2022 · where I started
 
-## What I learned
+The heart of the journey, and the only station that isn't a
+reconstruction. 460 lines, 14,244 B of source, written by a beginner
+with no AI to ask — just documentation, trial, error, and the particular
+joy of a merge finally working. If you read one version to understand
+what this repository is about, read this one.
 
-- Separating **game rules** from **rendering**
-- Writing small **unit tests** for merges and end conditions
-- Packaging a hobby project so others can clone, run, and play in the browser
+```sh
+pip install pygame
+python main.py   # from the repository root
+```
 
----
+### 7. Go — the modern era
+
+Standard library only, zero dependencies, one static binary you can copy
+anywhere and run. The folder is named `go-or-ts` because that was the
+honest question at the start — Go or TypeScript? Go won because a real
+toolchain could be fetched and the game genuinely built and tested with
+it. The 1.6 MB binary is the receipt for that convenience: the runtime
+travels with you.
+
+```sh
+cd go-or-ts && make && ./2048   # or just ./2048, a binary is included
+```
+
+### 8. Rust — 2026
+
+Pure `std`, zero crates, one source file. The modern systems answer:
+memory safety without a garbage collector, and a compiler that argues
+with you until the code is right. Even here there are hand-rolled parts —
+a tiny xorshift generator instead of the `rand` crate, `stty` for raw
+mode because `std` has no termios API — but the safety net underneath is
+new, and you feel it.
+
+```sh
+cd rust && cargo run --release   # or ./game2048, a binary is included
+```
+
+### 9. Blood — now, pre-alpha
+
+The last station isn't history yet. Blood is a brand-new systems
+language, version 0.0.22, explicitly pre-alpha: no backward
+compatibility promised, not for production. 376 lines — the fewest on
+the journey — and a 146 KB binary. Building a complete game in a
+language this young means meeting its rough edges personally. That's
+the point of ending here: the journey doesn't stop at the present, it
+leans into whatever comes next.
+
+```sh
+cd blood && blood build -o ./game2048 && ./game2048
+```
+
+## How to play (every station)
+
+Arrow keys or **WASD** slide the tiles. Equal tiles merge into one worth
+double, at most once per move — `[2, 2, 4]` becomes `[4, 4]`, never
+`[8]`. A new tile appears after every move that changes the board.
+Reach **2048** to win, then keep going if you like. The game ends when
+the board is full and no two neighbours match. Most stations add `R` to
+restart and `Q` to quit; each folder's README lists its exact controls.
+
+## An honest note on testing
+
+Every station here was actually built and actually played — not just
+written. The terminal versions were driven in a real pseudo-terminal
+(arrow keys, WASD, restart, quit) and their merge logic checked with
+built-in self-tests or unit tests: the no-double-merge rule, all four
+directions, win and game-over detection, spawn behaviour. The web
+version's logic was tested under Node and played through with a stubbed
+DOM. Where a station hit a real limitation — missing ncurses headers, a
+missing Go toolchain, a pre-alpha language — its README says so plainly
+instead of papering over it.
+
+That honesty is part of the exhibit. These are small programs, and none
+of them pretends to be more than it is. But each one runs, each one
+plays a complete game of 2048, and each one shows its era's idea of what
+"a program" is: a few kilobytes of syscalls, a dotfile in your home
+directory, a virtual machine, a single HTML file, a static binary, a
+borrow checker, a language that hasn't reached 1.0.
+
+And in the middle of the line, where the journey really began, a Python
+file written by someone who was just starting — and kept going.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
-
-Inspired by the original [2048 by Gabriele Cirulli](https://github.com/gabrielecirulli/2048).
-
----
-
-**Author:** [Daniel Soleimany](https://github.com/danielsolo707)
+MIT — see the license in the root of this repository. Play it, fork it,
+rebuild it in the language of *your* era.

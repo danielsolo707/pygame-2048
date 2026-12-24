@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>2048 — Time Journey (Web, c. 2016)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #faf8ef; color: #776e65;
+    font-family: "Clear Sans", "Helvetica Neue", Arial, sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 24px 12px 40px; -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { width: min(500px, 94vw); }
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  h1 { font-size: clamp(48px, 14vw, 80px); line-height: 1; font-weight: 800; letter-spacing: -2px; }
+  .scores { display: flex; gap: 8px; }
+  .score-box {
+    position: relative; background: #bbada0; color: #fff; border-radius: 6px;
+    padding: 8px 18px 10px; text-align: center; min-width: 92px;
+  }
+  .score-box .label { font-size: 13px; font-weight: 700; text-transform: uppercase; color: #eee4da; letter-spacing: 1px; }
+  .score-box .value { font-size: 28px; font-weight: 800; line-height: 1.1; }
+  .score-add {
+    position: absolute; left: 50%; top: 55%; transform: translateX(-50%);
+    font-size: 22px; font-weight: 800; color: rgba(119,110,101,.9);
+    pointer-events: none; animation: rise .7s ease-out forwards; z-index: 5;
+  }
+  @keyframes rise { from { opacity: 1; top: 55%; } to { opacity: 0; top: -30%; } }
+  .sub { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 18px; }
+  .sub p { font-size: 16px; line-height: 1.45; }
+  button {
+    background: #8f7a66; color: #f9f6f2; border: 0; border-radius: 6px;
+    padding: 10px 18px; font: inherit; font-size: 16px; font-weight: 700;
+    cursor: pointer; white-space: nowrap;
+  }
+  button:hover { background: #9f8a76; }
+  button:active { transform: translateY(1px); }
+  .board-holder { position: relative; }
+  canvas {
+    display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 8px;
+    touch-action: none; cursor: grab;
+  }
+  canvas:active { cursor: grabbing; }
+  .overlay {
+    position: absolute; inset: 0; border-radius: 8px; z-index: 10;
+    display: none; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+    text-align: center; animation: fadein .5s ease both;
+  }
+  .overlay.show { display: flex; }
+  .overlay.win  { background: rgba(237,194,46,.55); color: #f9f6f2; }
+  .overlay.lose { background: rgba(238,228,218,.73); color: #776e65; }
+  .overlay .msg { font-size: clamp(38px, 11vw, 60px); font-weight: 800; }
+  .overlay .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  footer { margin-top: 22px; font-size: 15px; line-height: 1.6; border-top: 1px solid #d8d0c4; padding-top: 14px; }
+  kbd {
+    background: #eee4da; border: 1px solid #d8cbb8; border-bottom-width: 3px;
+    border-radius: 4px; padding: 0 6px; font-family: inherit; font-weight: 700; font-size: 13px;
+  }
+  .era { margin-top: 10px; font-size: 13px; color: #a99e92; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>2048</h1>
+    <div class="scores">
+      <div class="score-box" id="scoreBox"><div class="label">Score</div><div class="value" id="score">0</div></div>
+      <div class="score-box"><div class="label">Best</div><div class="value" id="best">0</div></div>
+    </div>
+  </header>
+
+  <div class="sub">
+    <p>Join the numbers and get to the <strong>2048 tile!</strong></p>
+    <button id="newGame" type="button">New Game</button>
+  </div>
+
+  <div class="board-holder">
+    <canvas id="board" width="500" height="500" aria-label="2048 game board"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="msg" id="overlayMsg">You win!</div>
+      <div class="row">
+        <button id="keepGoing" type="button">Keep going</button>
+        <button id="tryAgain" type="button">Try again</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <strong>HOW TO PLAY:</strong> Use your <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> arrow keys,
+    <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, or swipe to move the tiles.
+    When two tiles with the same number touch, they <strong>merge into one!</strong>
+    <div class="era">Time Journey station · Web — JavaScript + HTML5 Canvas, c. 2016. One self-contained file, no dependencies.</div>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ================================================================
+   2048 — pure game logic (no DOM). Exported for Node tests.
+   Board model for logic helpers: 4x4 array of numbers (0 = empty).
+   The animated game below uses tile objects and the same rules.
+   ================================================================ */
+var SIZE = 4;
+var DIRS = {
+  left:  { dx: -1, dy: 0 },
+  right: { dx:  1, dy: 0 },
+  up:    { dx:  0, dy: -1 },
+  down:  { dx:  0, dy:  1 }
+};
+
+function emptyBoard() {
+  var b = [], r, c;
+  for (r = 0; r < SIZE; r++) { b.push([]); for (c = 0; c < SIZE; c++) b[r].push(0); }
+  return b;
+}
+function cloneBoard(b) { return b.map(function (row) { return row.slice(); }); }
+function emptyCells(b) {
+  var cells = [], r, c;
+  for (r = 0; r < SIZE; r++) for (c = 0; c < SIZE; c++)
+    if (b[r][c] === 0) cells.push({ r: r, c: c });
+  return cells;
+}
+/* Spawn a 2 (90%) or 4 (10%) on a random empty cell. Returns cell or null. */
+function addRandomTile(b, rng) {
+  rng = rng || Math.random;
+  var cells = emptyCells(b);
+  if (!cells.length) return null;
+  var cell = cells[Math.floor(rng() * cells.length)];
+  b[cell.r][cell.c] = rng() < 0.9 ? 2 : 4;
+  return cell;
+}
+/* Slide one line toward index 0, merging equal neighbours once.
+   [2,2,2,2] -> [4,4,0,0] gained 8 ; [2,2,4,0] -> [4,4,0,0] gained 4
+   (the fresh 4 must NOT merge again in the same move). */
+function slideLine(line) {
+  var vals = line.filter(function (v) { return v !== 0; });
+  var out = [], gained = 0, i;
+  for (i = 0; i < vals.length; i++) {
+    if (i + 1 < vals.length && vals[i] === vals[i + 1]) {
+      out.push(vals[i] * 2); gained += vals[i] * 2; i++;
+    } else out.push(vals[i]);
+  }
+  while (out.length < SIZE) out.push(0);
+  return { line: out, gained: gained };
+}
+function boardsEqual(a, b) {
+  for (var r = 0; r < SIZE; r++) for (var c = 0; c < SIZE; c++)
+    if (a[r][c] !== b[r][c]) return false;
+  return true;
+}
+/* Move a numeric board. Returns {board, gained, moved}. Input untouched. */
+function moveBoard(board, dir) {
+  var out = emptyBoard(), gained = 0, i, j, res, line;
+  for (i = 0; i < SIZE; i++) {
+    line = [];
+    for (j = 0; j < SIZE; j++) {
+      if (dir === "left")       line.push(board[i][j]);
+      else if (dir === "right") line.push(board[i][SIZE - 1 - j]);
+      else if (dir === "up")    line.push(board[j][i]);
+      else if (dir === "down")  line.push(board[SIZE - 1 - j][i]);
+    }
+    res = slideLine(line); gained += res.gained;
+    for (j = 0; j < SIZE; j++) {
+      if (dir === "left")       out[i][j] = res.line[j];
+      else if (dir === "right") out[i][SIZE - 1 - j] = res.line[j];
+      else if (dir === "up")    out[j][i] = res.line[j];
+      else if (dir === "down")  out[SIZE - 1 - j][i] = res.line[j];
+    }
+  }
+  return { board: out, gained: gained, moved: !boardsEqual(board, out) };
+}
+function canMove(b) {
+  if (emptyCells(b).length) return true;
+  var r, c;
+  for (r = 0; r < SIZE; r++) for (c = 0; c < SIZE; c++) {
+    if (c + 1 < SIZE && b[r][c] === b[r][c + 1]) return true;
+    if (r + 1 < SIZE && b[r][c] === b[r + 1][c]) return true;
+  }
+  return false;
+}
+function hasWon(b) {
+  for (var r = 0; r < SIZE; r++) for (var c = 0; c < SIZE; c++)
+    if (b[r][c] >= 2048) return true;
+  return false;
+}
+var Logic = {
+  SIZE: SIZE, DIRS: DIRS, emptyBoard: emptyBoard, cloneBoard: cloneBoard,
+  emptyCells: emptyCells, addRandomTile: addRandomTile, slideLine: slideLine,
+  moveBoard: moveBoard, canMove: canMove, hasWon: hasWon, boardsEqual: boardsEqual
+};
+if (typeof module !== "undefined" && module.exports) module.exports = Logic;
+if (typeof window !== "undefined") window.Game2048Logic = Logic;
+
+/* ================================================================
+   Animated game (browser only)
+   ================================================================ */
+if (typeof document !== "undefined") (function () {
+  var TILE_STYLE = {
+    2:    { bg: "#eee4da", fg: "#776e65" },
+    4:    { bg: "#ede0c8", fg: "#776e65" },
+    8:    { bg: "#f2b179", fg: "#f9f6f2" },
+    16:   { bg: "#f59563", fg: "#f9f6f2" },
+    32:   { bg: "#f67c5f", fg: "#f9f6f2" },
+    64:   { bg: "#f65e3b", fg: "#f9f6f2" },
+    128:  { bg: "#edcf72", fg: "#f9f6f2" },
+    256:  { bg: "#edcc61", fg: "#f9f6f2" },
+    512:  { bg: "#edc850", fg: "#f9f6f2" },
+    1024: { bg: "#edc53f", fg: "#f9f6f2" },
+    2048: { bg: "#edc22e", fg: "#f9f6f2" }
+  };
+  var SUPER = { bg: "#3c3a32", fg: "#f9f6f2" };
+  var SLIDE_MS = 110, POP_MS = 160, SPAWN_MS = 160;
+
+  var canvas = document.getElementById("board");
+  var ctx = canvas.getContext("2d");
+  var scoreEl = document.getElementById("score");
+  var bestEl = document.getElementById("best");
+  var scoreBox = document.getElementById("scoreBox");
+  var overlay = document.getElementById("overlay");
+  var overlayMsg = document.getElementById("overlayMsg");
+  var keepGoingBtn = document.getElementById("keepGoing");
+
+  var tiles = [], nextId = 1, score = 0, best = 0;
+  var animating = false, over = false, won = false, keepPlaying = false;
+  var view = 500; // CSS pixels; canvas backing store scaled by DPR
+
+  try { best = parseInt(localStorage.getItem("best2048") || "0", 10) || 0; } catch (e) { best = 0; }
+
+  function resize() {
+    var w = canvas.clientWidth || 500;
+    var dpr = window.devicePixelRatio || 1;
+    view = w;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(w * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw(performance.now());
+  }
+
+  function numericBoard() {
+    var b = emptyBoard();
+    tiles.forEach(function (t) { if (!t.dead) b[t.r][t.c] = t.value; });
+    return b;
+  }
+  function spawn() {
+    var b = numericBoard(), cell = addRandomTile(b);
+    if (!cell) return;
+    tiles.push({
+      id: nextId++, value: b[cell.r][cell.c], r: cell.r, c: cell.c,
+      fromR: cell.r, fromC: cell.c, born: performance.now(), popAt: 0, dead: false
+    });
+  }
+  function newGame() {
+    tiles = []; score = 0; over = false; won = false; keepPlaying = false; animating = false;
+    overlay.className = "overlay";
+    spawn(); spawn();
+    updateScore(0);
+    draw(performance.now());
+  }
+  function updateScore(gained) {
+    scoreEl.textContent = score;
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem("best2048", String(best)); } catch (e) {}
+    }
+    bestEl.textContent = best;
+    if (gained > 0) {
+      var el = document.createElement("div");
+      el.className = "score-add"; el.textContent = "+" + gained;
+      scoreBox.appendChild(el);
+      setTimeout(function () { el.remove(); }, 750);
+    }
+  }
+
+  /* Compute a move over tile objects so each tile can be animated
+     from its old cell to its new cell (merging tiles slide into
+     their target, which then pops with the doubled value). */
+  function tryMove(dir) {
+    if (animating || over || (won && !keepPlaying)) return;
+    var v = DIRS[dir];
+    var grid = [], r, c;
+    for (r = 0; r < SIZE; r++) { grid.push([]); for (c = 0; c < SIZE; c++) grid[r].push(null); }
+    tiles.forEach(function (t) { grid[t.r][t.c] = t; });
+
+    var rows = [0, 1, 2, 3], cols = [0, 1, 2, 3];
+    if (v.dy === 1) rows.reverse();
+    if (v.dx === 1) cols.reverse();
+
+    var moved = false, gained = 0, mergedIds = {};
+    rows.forEach(function (row) {
+      cols.forEach(function (col) {
+        var t = grid[row][col];
+        if (!t) return;
+        var nr = row, nc = col;
+        while (true) {
+          var tr = nr + v.dy, tc = nc + v.dx;
+          if (tr < 0 || tr >= SIZE || tc < 0 || tc >= SIZE) break;
+          if (grid[tr][tc]) break;
+          nr = tr; nc = tc;
+        }
+        var br = nr + v.dy, bc = nc + v.dx;
+        var target = (br >= 0 && br < SIZE && bc >= 0 && bc < SIZE) ? grid[br][bc] : null;
+        t.fromR = t.r; t.fromC = t.c;
+        if (target && target.value === t.value && !mergedIds[target.id]) {
+          mergedIds[target.id] = true;
+          t.r = br; t.c = bc; t.dead = true;      // slides in, then removed
+          target.pendingValue = target.value * 2; // shown after the slide
+          target.popAt = performance.now() + SLIDE_MS;
+          grid[row][col] = null;
+          gained += target.pendingValue;
+          moved = true;
+        } else if (nr !== row || nc !== col) {
+          grid[row][col] = null; grid[nr][nc] = t;
+          t.r = nr; t.c = nc;
+          moved = true;
+        }
+      });
+    });
+    if (!moved) return;
+
+    animating = true;
+    var start = performance.now();
+    tiles.forEach(function (t) { t.slideStart = start; });
+    requestAnimationFrame(function frame(now) {
+      draw(now);
+      if (now - start < SLIDE_MS) { requestAnimationFrame(frame); return; }
+      // settle: remove merged-away tiles, apply doubled values
+      tiles = tiles.filter(function (t) { return !t.dead; });
+      tiles.forEach(function (t) {
+        t.fromR = t.r; t.fromC = t.c;
+        if (t.pendingValue) { t.value = t.pendingValue; t.pendingValue = 0; }
+      });
+      score += gained;
+      updateScore(gained);
+      spawn();
+      animating = false;
+      var b = numericBoard();
+      if (!won && hasWon(b)) {
+        won = true;
+        overlayMsg.textContent = "You win!";
+        overlay.className = "overlay show win";
+        keepGoingBtn.style.display = "";
+      } else if (!canMove(b)) {
+        over = true;
+        overlayMsg.textContent = "Game over!";
+        overlay.className = "overlay show lose";
+        keepGoingBtn.style.display = "none";
+      }
+      // play pop/spawn animations
+      var settleStart = performance.now();
+      requestAnimationFrame(function settle(now2) {
+        draw(now2);
+        if (now2 - settleStart < Math.max(POP_MS, SPAWN_MS)) requestAnimationFrame(settle);
+      });
+    });
+  }
+
+  /* ---------- rendering ---------- */
+  function roundRect(x, y, w, h, rad) {
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+  function draw(now) {
+    var gap = view * 0.03;                       // ~15px on a 500px board
+    var cell = (view - gap * (SIZE + 1)) / SIZE;
+    function pos(i) { return gap + i * (cell + gap); }
+
+    ctx.clearRect(0, 0, view, view);
+    ctx.fillStyle = "#bbada0";
+    roundRect(0, 0, view, view, 8); ctx.fill();
+    ctx.fillStyle = "rgba(238,228,218,0.35)";
+    for (var r = 0; r < SIZE; r++) for (var c = 0; c < SIZE; c++) {
+      roundRect(pos(c), pos(r), cell, cell, 6); ctx.fill();
+    }
+
+    // dead (merging) tiles drawn under their target
+    var ordered = tiles.slice().sort(function (a, b) {
+      return (a.dead ? 0 : 1) - (b.dead ? 0 : 1);
+    });
+    ordered.forEach(function (t) {
+      var x = pos(t.c), y = pos(t.r), scale = 1;
+      if (t.slideStart && now - t.slideStart < SLIDE_MS) {
+        var k = easeOut(Math.min(1, (now - t.slideStart) / SLIDE_MS));
+        x = pos(t.fromC) + (pos(t.c) - pos(t.fromC)) * k;
+        y = pos(t.fromR) + (pos(t.r) - pos(t.fromR)) * k;
+      }
+      if (t.born && now - t.born < SPAWN_MS) {
+        scale = easeOut(Math.max(0, (now - t.born) / SPAWN_MS));
+      }
+      if (t.popAt && now >= t.popAt && now - t.popAt < POP_MS) {
+        var p = (now - t.popAt) / POP_MS;
+        scale = 1 + 0.18 * Math.sin(p * Math.PI);
+      }
+      var style = TILE_STYLE[t.value] || SUPER;
+      var size = cell * scale, off = (cell - size) / 2;
+      ctx.fillStyle = style.bg;
+      roundRect(x + off, y + off, size, size, 6 * scale); ctx.fill();
+
+      var digits = String(t.value).length;
+      var fontSize = cell * (digits <= 2 ? 0.52 : digits === 3 ? 0.45 : digits === 4 ? 0.38 : 0.32);
+      ctx.fillStyle = style.fg;
+      ctx.font = "800 " + (fontSize * scale) + "px 'Clear Sans','Helvetica Neue',Arial,sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(t.value), x + cell / 2, y + cell / 2 + fontSize * 0.03);
+    });
+  }
+
+  /* ---------- input ---------- */
+  var KEYMAP = {
+    ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down",
+    a: "left", d: "right", w: "up", s: "down",
+    A: "left", D: "right", W: "up", S: "down",
+    h: "left", l: "right", k: "up", j: "down"
+  };
+  document.addEventListener("keydown", function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var dir = KEYMAP[e.key];
+    if (dir) { e.preventDefault(); tryMove(dir); }
+    else if (e.key === "r" || e.key === "R") newGame();
+  });
+
+  var touchX = null, touchY = null;
+  canvas.addEventListener("touchstart", function (e) {
+    var t = e.changedTouches[0]; touchX = t.clientX; touchY = t.clientY;
+  }, { passive: true });
+  canvas.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
+  canvas.addEventListener("touchend", function (e) {
+    if (touchX === null) return;
+    var t = e.changedTouches[0];
+    var dx = t.clientX - touchX, dy = t.clientY - touchY;
+    touchX = touchY = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; // tap, not swipe
+    tryMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left")
+                                        : (dy > 0 ? "down" : "up"));
+  }, { passive: true });
+
+  // mouse drag works too (handy on desktop)
+  var mouseX = null, mouseY = null;
+  canvas.addEventListener("mousedown", function (e) { mouseX = e.clientX; mouseY = e.clientY; });
+  canvas.addEventListener("mouseup", function (e) {
+    if (mouseX === null) return;
+    var dx = e.clientX - mouseX, dy = e.clientY - mouseY;
+    mouseX = mouseY = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    tryMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left")
+                                        : (dy > 0 ? "down" : "up"));
+  });
+
+  document.getElementById("newGame").addEventListener("click", newGame);
+  document.getElementById("tryAgain").addEventListener("click", newGame);
+  keepGoingBtn.addEventListener("click", function () {
+    keepPlaying = true;
+    overlay.className = "overlay";
+  });
+  window.addEventListener("resize", resize);
+
+  resize();
+  newGame();
+})();
+</script>
+</body>
+</html>
