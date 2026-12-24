@@ -6,7 +6,7 @@ about **2012** — plain classes with Javadoc, no build tool, no external
 dependencies, and nothing newer than Java 7 language features (no lambdas,
 no `var`, no text blocks).
 
-![Screenshot](../shots/java.png)
+Screenshot: see this station on the [live journey page](https://danielsolo707.github.io/pygame-2048/).
 
 ## Build and run
 

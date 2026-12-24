@@ -1,9 +1,9 @@
 # 2048: A Time Journey
 
-**▶ Play it in your browser: https://danielsolo707.github.io/pygame-2048/**
+**▶ [Play the web station in your browser](https://danielsolo707.github.io/pygame-2048/)** — no install, just open it and slide.
 
-What if I had learned to program twenty years ago? Ten years ago? Five
-years ago? This year?
+What if I had learned to program forty years ago? Twenty years ago?
+Ten years ago — or next year?
 
 Same person. Same first game. Nine different answers.
 
@@ -24,7 +24,7 @@ shape of the code — is the era talking.
 One of these nine is not a reconstruction. It's the real thing.
 
 The **Python + Pygame** version in the root of this repository
-([`main.py`](../main.py) and [`game/`](../game/)) is the first program I
+([`main.py`](https://github.com/danielsolo707/pygame-2048/blob/main/main.py) and [`game/`](https://github.com/danielsolo707/pygame-2048/tree/main/game)) is the first program I
 ever wrote — built by hand, without AI assistance, back when every bug
 was mine and every fix felt like a small victory.
 
@@ -45,28 +45,36 @@ finally merged the way they were supposed to.
 | 3 | c. 2010 | C++ | 660 | 45,696 B | [`cpp/`](cpp/) |
 | 4 | c. 2012 | Java | 858 | 24,637 B of classes + the JVM | [`java/`](java/) |
 | 5 | c. 2016 | JavaScript + Canvas | 473 | 18,798 B | [`web/`](web/) |
-| 6 | c. 2022 | Python + Pygame | 460 | 14,244 B of source | [`main.py`](../main.py) + [`game/`](../game/) |
+| 6 | c. 2022 | Python + Pygame | 460 | 14,244 B of source | [`main.py`](https://github.com/danielsolo707/pygame-2048/blob/main/main.py) + [`game/`](https://github.com/danielsolo707/pygame-2048/tree/main/game) |
 | 7 | The modern era | Go | 456 + 129 | 1,605,784 B | [`go-or-ts/`](go-or-ts/) |
 | 8 | 2026 | Rust | 672 | 377,824 B | [`rust/`](rust/) |
-| 9 | Now, pre-alpha | Blood 0.0.22 | 376 | 146,112 B | [`blood/`](blood/) |
+| 9 | 2026, pre-alpha | Blood 0.0.22 | 376 | 146,112 B | [`blood/`](blood/) |
 
-Sizes are measured as built, and they are not all measuring the same
-thing — that is rather the point. Most are standalone binaries. Java's
-number is just its compiled classes; the JVM it needs is not counted.
+Line counts are `wc -l` of the main source file(s), tests included
+except Go, where they are listed separately (456 + 129). Sizes are
+measured from the actual source files and builds, and they are not all
+measuring the same thing — that is rather the point. Assembly and Go
+are fully static; C, C++, Rust and Blood are native binaries that still
+lean on the system libc. Java's number is just its compiled classes; the JVM it needs is not counted.
 The web version is one self-contained HTML file. Python's is source code,
 with the interpreter and Pygame living outside it. Go ships its runtime
 inside a single static binary, and you can see exactly what that costs —
 and what it buys.
+
+In a hurry? [Play station 5 in the browser](https://danielsolo707.github.io/pygame-2048/),
+then read station 6 — the original. Screenshots of every station live on that same page.
 
 ## Travelling the line
 
 ### 1. Assembly — the deep past
 
 No libc. No libraries. Direct syscalls, a board of sixteen bytes, and
-1,172 lines to earn a 13 KB binary. This is programming with nothing
+1,172 lines to earn a 12.8 KiB binary. This is programming with nothing
 between you and the machine: raw terminal mode via `ioctl`, randomness
 from `getrandom`, each frame built in memory and sent out in a single
 `write`. Everything later stations get for free, this one builds by hand.
+
+Needs GNU binutils (`as` and `ld`) and `make`, on x86-64 Linux.
 
 ```sh
 cd asm && make && ./2048
@@ -82,6 +90,8 @@ available in the build environment, so this station uses the other
 period-correct approach — ANSI escapes plus `termios` raw mode. The
 folder's README tells the whole story.)
 
+Needs a C compiler (`gcc`) and `make`.
+
 ```sh
 cd c && make && ./2048
 ```
@@ -89,10 +99,12 @@ cd c && make && ./2048
 ### 3. C++ — c. 2010
 
 The game-programming book era: small clean classes, each with one job —
-`Board` for the rules, a renderer for the terminal, no framework. The
-board is drawn three terminal rows per tile in truecolor, like the web
+`Board`, terminal and game become objects, and the terminal restores
+itself in its destructor. No framework. The board is drawn three terminal rows per tile in truecolor, like the web
 original shrunk into your terminal. Object orientation as it was taught:
 structure first, and the structure is what makes the logic testable.
+
+Needs a C++ compiler (`g++`) and `make`.
 
 ```sh
 cd cpp && make && ./2048
@@ -107,6 +119,8 @@ virtual machine underneath. Java has no portable raw-terminal API, so
 single keypresses are coaxed out of `stty`, with a line-mode fallback
 when that isn't possible.
 
+Needs a JDK (Java 7 or newer).
+
 ```sh
 cd java && javac Main.java && java Main
 ```
@@ -117,7 +131,9 @@ The mid-2010s web: one HTML file, vanilla JavaScript, a `<canvas>`, no
 libraries, no build step, no network requests. Tiles became objects with
 identity, so they could *slide* and *pop* instead of teleporting. This is
 also the version you can play right now, with nothing installed:
-**https://danielsolo707.github.io/pygame-2048/**
+**[play it in your browser](https://danielsolo707.github.io/pygame-2048/)**.
+
+Needs only a web browser.
 
 ```sh
 # open web/index.html in any browser — that's the whole install
@@ -131,6 +147,8 @@ with no AI to ask — just documentation, trial, error, and the particular
 joy of a merge finally working. If you read one version to understand
 what this repository is about, read this one.
 
+Needs Python and Pygame.
+
 ```sh
 pip install pygame
 python main.py   # from the repository root
@@ -142,11 +160,14 @@ Standard library only, zero dependencies, one static binary you can copy
 anywhere and run. The folder is named `go-or-ts` because that was the
 honest question at the start — Go or TypeScript? Go won because a real
 toolchain could be fetched and the game genuinely built and tested with
-it. The 1.6 MB binary is the receipt for that convenience: the runtime
+it. The 1.53 MiB binary is the receipt for that convenience: the runtime
 travels with you.
 
+Needs a Go toolchain. Prebuilt binaries are not committed to this
+repository, so build it yourself:
+
 ```sh
-cd go-or-ts && make && ./2048   # or just ./2048, a binary is included
+cd go-or-ts && make && ./2048
 ```
 
 ### 8. Rust — 2026
@@ -158,19 +179,26 @@ a tiny xorshift generator instead of the `rand` crate, `stty` for raw
 mode because `std` has no termios API — but the safety net underneath is
 new, and you feel it.
 
+Needs `cargo` (the Rust toolchain). Prebuilt binaries are not
+committed to this repository, so build it with:
+
 ```sh
-cd rust && cargo run --release   # or ./game2048, a binary is included
+cd rust && cargo run --release
 ```
 
-### 9. Blood — now, pre-alpha
+### 9. Blood — 2026, just released, pre-alpha
 
 The last station isn't history yet. Blood is a brand-new systems
 language, version 0.0.22, explicitly pre-alpha: no backward
-compatibility promised, not for production. 376 lines — the fewest on
-the journey — and a 146 KB binary. Building a complete game in a
-language this young means meeting its rough edges personally. That's
+compatibility promised, not for production. 376 lines, tests included
+— the fewest on the journey — and a 142.7 KiB binary. Building a
+complete game in a language this young means meeting its rough edges personally. That's
 the point of ending here: the journey doesn't stop at the present, it
 leans into whatever comes next.
+
+Needs the Blood toolchain (and Clang 16+ on Linux x86-64); see
+[`blood/README.md`](blood/README.md) for install instructions. Prebuilt
+binaries are not committed to this repository.
 
 ```sh
 cd blood && blood build -o ./game2048 && ./game2048
@@ -194,8 +222,8 @@ built-in self-tests or unit tests: the no-double-merge rule, all four
 directions, win and game-over detection, spawn behaviour. The web
 version's logic was tested under Node and played through with a stubbed
 DOM. Where a station hit a real limitation — missing ncurses headers, a
-missing Go toolchain, a pre-alpha language — its README says so plainly
-instead of papering over it.
+Go toolchain that had to be fetched first, a pre-alpha language — its
+README says so plainly instead of papering over it.
 
 That honesty is part of the exhibit. These are small programs, and none
 of them pretends to be more than it is. But each one runs, each one
@@ -209,5 +237,5 @@ file written by someone who was just starting — and kept going.
 
 ## License
 
-MIT — see the license in the root of this repository. Play it, fork it,
-rebuild it in the language of *your* era.
+MIT — see [`LICENSE`](LICENSE) in the root of this repository. Play it,
+fork it, rebuild it in the language of *your* era.

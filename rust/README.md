@@ -4,18 +4,12 @@ A complete terminal **2048** written in **pure `std` Rust**: zero external
 crates, no libc bindings, one source file. Part of the "2048 Time Journey"
 project, which rebuilds the same game across many languages/eras.
 
-![Screenshot](../shots/rust.png)
+Screenshot: see this station on the [live journey page](https://danielsolo707.github.io/pygame-2048/).
 
 ## Run it
 
-A prebuilt Linux x86-64 binary is included:
-
-```sh
-./game2048
-```
-
-Or build from source (any recent stable Rust; developed and tested with
-rustc/cargo 1.101.0):
+Prebuilt binaries are not committed; build from source (any recent stable
+Rust; developed and tested with rustc/cargo 1.101.0):
 
 ```sh
 cargo run --release
@@ -93,7 +87,7 @@ everything below was compiled and run — nothing is claimed untested.
 Cargo.toml     package definition — note the empty [dependencies]
 Cargo.lock     lockfile (no dependencies to lock)
 src/main.rs    the whole game: logic, RNG, terminal handling, tests (672 lines)
-game2048       prebuilt Linux x86-64 release binary
+game2048       locally built Linux x86-64 release binary (not committed)
 README.md      this file
 ```
 

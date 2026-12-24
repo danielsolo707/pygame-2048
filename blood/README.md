@@ -8,7 +8,7 @@ the new systems language from the OpenCode/Anomaly team.
 > This game was built and tested with **Blood v0.0.22**; expect the language
 > and its tooling to change under it.
 
-![Screenshot](../shots/blood.png)
+Screenshot: see this station on the [live journey page](https://danielsolo707.github.io/pygame-2048/).
 
 ## Play
 
@@ -45,7 +45,7 @@ blood build -o ./game2048
 
 `pty_test.py` drives the built binary in a real PTY (WASD, arrow keys,
 restart, quit), asserts the game state, and renders the final frame to
-`../shots/blood.png`:
+the live journey page:
 
 ```sh
 python3 pty_test.py

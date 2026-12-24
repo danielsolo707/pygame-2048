@@ -5,7 +5,7 @@ different eras. This station is the mid-2010s web — one self-contained
 HTML file, vanilla JavaScript, an HTML5 `<canvas>` board, no libraries,
 no build step, no network requests.
 
-![Screenshot](../shots/web.png)
+Screenshot: see this station on the [live journey page](https://danielsolo707.github.io/pygame-2048/).
 
 ## Run
 

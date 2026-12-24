@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2048 — Time Journey (Web, c. 2016)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -19,10 +19,10 @@
   h1 { font-size: clamp(48px, 14vw, 80px); line-height: 1; font-weight: 800; letter-spacing: -2px; }
   .scores { display: flex; gap: 8px; }
   .score-box {
-    position: relative; background: #bbada0; color: #fff; border-radius: 6px;
+    position: relative; background: #7d6c5a; color: #fff; border-radius: 6px;
     padding: 8px 18px 10px; text-align: center; min-width: 92px;
   }
-  .score-box .label { font-size: 13px; font-weight: 700; text-transform: uppercase; color: #eee4da; letter-spacing: 1px; }
+  .score-box .label { font-size: 13px; font-weight: 700; text-transform: uppercase; color: #fff; letter-spacing: 1px; }
   .score-box .value { font-size: 28px; font-weight: 800; line-height: 1.1; }
   .score-add {
     position: absolute; left: 50%; top: 55%; transform: translateX(-50%);
@@ -33,11 +33,11 @@
   .sub { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 18px; }
   .sub p { font-size: 16px; line-height: 1.45; }
   button {
-    background: #8f7a66; color: #f9f6f2; border: 0; border-radius: 6px;
-    padding: 10px 18px; font: inherit; font-size: 16px; font-weight: 700;
+    background: #776552; color: #f9f6f2; border: 0; border-radius: 6px;
+    padding: 12px 18px; min-height: 44px; font: inherit; font-size: 16px; font-weight: 700;
     cursor: pointer; white-space: nowrap;
   }
-  button:hover { background: #9f8a76; }
+  button:hover { background: #6f5b47; }
   button:active { transform: translateY(1px); }
   .board-holder { position: relative; }
   canvas {
@@ -61,7 +61,13 @@
     background: #eee4da; border: 1px solid #d8cbb8; border-bottom-width: 3px;
     border-radius: 4px; padding: 0 6px; font-family: inherit; font-weight: 700; font-size: 13px;
   }
-  .era { margin-top: 10px; font-size: 13px; color: #a99e92; }
+  .era { margin-top: 10px; font-size: 13px; color: #776e65; }
+  :focus-visible { outline: 2px solid #776e65; outline-offset: 2px; }
+  canvas:focus-visible { box-shadow: 0 0 0 3px #faf8ef, 0 0 0 6px #edc22e; outline: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -80,9 +86,10 @@
   </div>
 
   <div class="board-holder">
-    <canvas id="board" width="500" height="500" aria-label="2048 game board"></canvas>
+    <canvas id="board" width="500" height="500" tabindex="0" role="img" aria-label="2048 game board. Use arrow keys, WASD, hjkl, or swipe. Press R to restart."></canvas>
+    <div class="sr-only" aria-live="polite" id="status"></div>
     <div class="overlay" id="overlay">
-      <div class="msg" id="overlayMsg">You win!</div>
+      <div class="msg" id="overlayMsg" role="status">You win!</div>
       <div class="row">
         <button id="keepGoing" type="button">Keep going</button>
         <button id="tryAgain" type="button">Try again</button>
@@ -91,8 +98,9 @@
   </div>
 
   <footer>
-    <strong>HOW TO PLAY:</strong> Use your <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> arrow keys,
-    <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, or swipe to move the tiles.
+    <strong>How to play:</strong> Use your <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> arrow keys,
+    <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, <kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd>, or swipe to move the tiles.
+    <kbd>R</kbd> restarts.
     When two tiles with the same number touch, they <strong>merge into one!</strong>
     <div class="era">Time Journey station · Web — JavaScript + HTML5 Canvas, c. 2016. One self-contained file, no dependencies.</div>
   </footer>
@@ -130,7 +138,7 @@ function addRandomTile(b, rng) {
   rng = rng || Math.random;
   var cells = emptyCells(b);
   if (!cells.length) return null;
-  var cell = cells[Math.floor(rng() * cells.length)];
+  var cell = cells[Math.min(cells.length - 1, Math.floor(rng() * cells.length))];
   b[cell.r][cell.c] = rng() < 0.9 ? 2 : 4;
   return cell;
 }
@@ -155,6 +163,7 @@ function boardsEqual(a, b) {
 }
 /* Move a numeric board. Returns {board, gained, moved}. Input untouched. */
 function moveBoard(board, dir) {
+  if (!DIRS[dir]) return { board: cloneBoard(board), gained: 0, moved: false };
   var out = emptyBoard(), gained = 0, i, j, res, line;
   for (i = 0; i < SIZE; i++) {
     line = [];
@@ -215,6 +224,19 @@ if (typeof document !== "undefined") (function () {
   };
   var SUPER = { bg: "#3c3a32", fg: "#f9f6f2" };
   var SLIDE_MS = 110, POP_MS = 160, SPAWN_MS = 160;
+  var motionQuery = (typeof window !== "undefined" && typeof window.matchMedia === "function")
+    ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  function applyMotionPreference() {
+    var r = !!(motionQuery && motionQuery.matches);
+    SLIDE_MS = r ? 0 : 110; POP_MS = r ? 0 : 160; SPAWN_MS = r ? 0 : 160;
+  }
+  applyMotionPreference();
+  if (motionQuery) {
+    if (typeof motionQuery.addEventListener === "function")
+      motionQuery.addEventListener("change", applyMotionPreference);
+    else if (typeof motionQuery.addListener === "function")
+      motionQuery.addListener(applyMotionPreference);
+  }
 
   var canvas = document.getElementById("board");
   var ctx = canvas.getContext("2d");
@@ -224,16 +246,19 @@ if (typeof document !== "undefined") (function () {
   var overlay = document.getElementById("overlay");
   var overlayMsg = document.getElementById("overlayMsg");
   var keepGoingBtn = document.getElementById("keepGoing");
+  var statusEl = document.getElementById("status");
+  function announce(msg) { if (statusEl) statusEl.textContent = msg; }
 
   var tiles = [], nextId = 1, score = 0, best = 0;
   var animating = false, over = false, won = false, keepPlaying = false;
+  var gameGen = 0, pendingDir = null, popups = [];
   var view = 500; // CSS pixels; canvas backing store scaled by DPR
 
-  try { best = parseInt(localStorage.getItem("best2048") || "0", 10) || 0; } catch (e) { best = 0; }
+  try { best = Math.max(0, parseInt(localStorage.getItem("best2048") || "0", 10) || 0); } catch (e) { best = 0; }
 
   function resize() {
     var w = canvas.clientWidth || 500;
-    var dpr = window.devicePixelRatio || 1;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
     view = w;
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(w * dpr);
@@ -255,10 +280,14 @@ if (typeof document !== "undefined") (function () {
     });
   }
   function newGame() {
+    gameGen++; pendingDir = null; clearSwipe();
+    popups.forEach(function (el) { el.remove(); }); popups = [];
     tiles = []; score = 0; over = false; won = false; keepPlaying = false; animating = false;
     overlay.className = "overlay";
+    keepGoingBtn.style.display = "";
     spawn(); spawn();
     updateScore(0);
+    announce("New game. Score 0.");
     draw(performance.now());
   }
   function updateScore(gained) {
@@ -270,9 +299,10 @@ if (typeof document !== "undefined") (function () {
     bestEl.textContent = best;
     if (gained > 0) {
       var el = document.createElement("div");
-      el.className = "score-add"; el.textContent = "+" + gained;
+      el.className = "score-add"; el.textContent = "+" + gained; popups.push(el);
       scoreBox.appendChild(el);
-      setTimeout(function () { el.remove(); }, 750);
+      setTimeout(function () { el.remove(); popups = popups.filter(function (p) { return p !== el; }); }, 750);
+      announce("Score " + score + ".");
     }
   }
 
@@ -280,7 +310,8 @@ if (typeof document !== "undefined") (function () {
      from its old cell to its new cell (merging tiles slide into
      their target, which then pops with the doubled value). */
   function tryMove(dir) {
-    if (animating || over || (won && !keepPlaying)) return;
+    if (over || (won && !keepPlaying)) return;
+    if (animating) { pendingDir = dir; return; }
     var v = DIRS[dir];
     var grid = [], r, c;
     for (r = 0; r < SIZE; r++) { grid.push([]); for (c = 0; c < SIZE; c++) grid[r].push(null); }
@@ -323,9 +354,11 @@ if (typeof document !== "undefined") (function () {
     if (!moved) return;
 
     animating = true;
+    var gen = gameGen;
     var start = performance.now();
     tiles.forEach(function (t) { t.slideStart = start; });
     requestAnimationFrame(function frame(now) {
+      if (gen !== gameGen) return; /* stale frame from before a restart */
       draw(now);
       if (now - start < SLIDE_MS) { requestAnimationFrame(frame); return; }
       // settle: remove merged-away tiles, apply doubled values
@@ -342,20 +375,25 @@ if (typeof document !== "undefined") (function () {
       if (!won && hasWon(b)) {
         won = true;
         overlayMsg.textContent = "You win!";
+        announce("You win! Score " + score + ".");
         overlay.className = "overlay show win";
         keepGoingBtn.style.display = "";
       } else if (!canMove(b)) {
         over = true;
         overlayMsg.textContent = "Game over!";
+        announce("Game over. Score " + score + ".");
         overlay.className = "overlay show lose";
         keepGoingBtn.style.display = "none";
       }
       // play pop/spawn animations
       var settleStart = performance.now();
       requestAnimationFrame(function settle(now2) {
+        if (gen !== gameGen) return;
         draw(now2);
         if (now2 - settleStart < Math.max(POP_MS, SPAWN_MS)) requestAnimationFrame(settle);
       });
+      var queued = pendingDir; pendingDir = null;
+      if (queued && !over && !(won && !keepPlaying)) tryMove(queued);
     });
   }
 
@@ -408,7 +446,7 @@ if (typeof document !== "undefined") (function () {
       roundRect(x + off, y + off, size, size, 6 * scale); ctx.fill();
 
       var digits = String(t.value).length;
-      var fontSize = cell * (digits <= 2 ? 0.52 : digits === 3 ? 0.45 : digits === 4 ? 0.38 : 0.32);
+      var fontSize = cell * (digits <= 2 ? 0.52 : digits === 3 ? 0.45 : digits === 4 ? 0.38 : digits === 5 ? 0.32 : 0.27);
       ctx.fillStyle = style.fg;
       ctx.font = "800 " + (fontSize * scale) + "px 'Clear Sans','Helvetica Neue',Arial,sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -426,44 +464,107 @@ if (typeof document !== "undefined") (function () {
   document.addEventListener("keydown", function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     var dir = KEYMAP[e.key];
-    if (dir) { e.preventDefault(); tryMove(dir); }
+    if (dir) {
+      if (over || (won && !keepPlaying)) return; /* let the page scroll */
+      e.preventDefault(); tryMove(dir);
+    }
     else if (e.key === "r" || e.key === "R") newGame();
   });
 
-  var touchX = null, touchY = null;
-  canvas.addEventListener("touchstart", function (e) {
-    var t = e.changedTouches[0]; touchX = t.clientX; touchY = t.clientY;
-  }, { passive: true });
-  canvas.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
-  canvas.addEventListener("touchend", function (e) {
-    if (touchX === null) return;
-    var t = e.changedTouches[0];
-    var dx = t.clientX - touchX, dy = t.clientY - touchY;
-    touchX = touchY = null;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; // tap, not swipe
+/* Swipe input. Pointer Events are primary (with capture, so releasing
+     outside the board still ends the gesture); touch/mouse handlers are
+     a fallback for older browsers. All share one gesture slot, so a
+     second finger or a stale start point can never fire a move. */
+  var swipe = null; /* {kind, id, x, y} */
+  function clearSwipe() { swipe = null; }
+  function beginSwipe(kind, id, x, y) {
+    if (swipe) return false;
+    swipe = { kind: kind, id: id, x: x, y: y };
+    return true;
+  }
+  function endSwipe(kind, id, x, y, maxDist) {
+    if (!swipe || swipe.kind !== kind || swipe.id !== id) return;
+    var dx = x - swipe.x, dy = y - swipe.y;
+    swipe = null;
+    var dist = Math.max(Math.abs(dx), Math.abs(dy));
+    if (dist < 24 || dist > maxDist) return;
     tryMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left")
                                         : (dy > 0 ? "down" : "up"));
-  }, { passive: true });
-
-  // mouse drag works too (handy on desktop)
-  var mouseX = null, mouseY = null;
-  canvas.addEventListener("mousedown", function (e) { mouseX = e.clientX; mouseY = e.clientY; });
-  canvas.addEventListener("mouseup", function (e) {
-    if (mouseX === null) return;
-    var dx = e.clientX - mouseX, dy = e.clientY - mouseY;
-    mouseX = mouseY = null;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
-    tryMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left")
-                                        : (dy > 0 ? "down" : "up"));
+  }
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== undefined && e.button !== 0) return;
+    if (beginSwipe("pointer", e.pointerId, e.clientX, e.clientY) &&
+        typeof canvas.setPointerCapture === "function") {
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    }
   });
+  canvas.addEventListener("pointerup", function (e) {
+    /* a mouse drag longer than 180px is a drag/selection, not a swipe */
+    endSwipe("pointer", e.pointerId, e.clientX, e.clientY,
+             e.pointerType === "mouse" ? 180 : Infinity);
+  });
+  canvas.addEventListener("pointercancel", function (e) {
+    if (swipe && swipe.kind === "pointer" && swipe.id === e.pointerId) swipe = null;
+  });
+  canvas.addEventListener("touchstart", function (e) {
+    var t = e.changedTouches[0];
+    beginSwipe("touch", t.identifier === undefined ? 0 : t.identifier, t.clientX, t.clientY);
+  }, { passive: true });
+  canvas.addEventListener("touchmove", function (e) {
+    if (swipe) e.preventDefault();
+  }, { passive: false });
+  canvas.addEventListener("touchend", function (e) {
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i];
+      endSwipe("touch", t.identifier === undefined ? 0 : t.identifier,
+               t.clientX, t.clientY, Infinity);
+    }
+  }, { passive: true });
+  canvas.addEventListener("touchcancel", function (e) {
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i];
+      var id = t.identifier === undefined ? 0 : t.identifier;
+      if (swipe && swipe.kind === "touch" && swipe.id === id) swipe = null;
+    }
+  }, { passive: true });
+  canvas.addEventListener("mousedown", function (e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    beginSwipe("mouse", 0, e.clientX, e.clientY);
+  });
+  canvas.addEventListener("mouseup", function (e) {
+    endSwipe("mouse", 0, e.clientX, e.clientY, 180);
+  });
+  window.addEventListener("mouseup", function (e) {
+    /* released outside the board: drop the gesture, never fire it later */
+    if (swipe && swipe.kind === "mouse" && e.target !== canvas) swipe = null;
+  });
+  window.addEventListener("blur", clearSwipe);
 
-  document.getElementById("newGame").addEventListener("click", newGame);
-  document.getElementById("tryAgain").addEventListener("click", newGame);
+  document.getElementById("newGame").addEventListener("click", function () {
+    newGame(); canvas.focus({ preventScroll: true });
+  });
+  document.getElementById("tryAgain").addEventListener("click", function () {
+    newGame(); canvas.focus({ preventScroll: true });
+  });
   keepGoingBtn.addEventListener("click", function () {
     keepPlaying = true;
-    overlay.className = "overlay";
+    if (!canMove(numericBoard())) {
+      /* won and lost on the same move: the board is already dead */
+      over = true;
+      overlayMsg.textContent = "Game over!";
+      overlay.className = "overlay show lose";
+      keepGoingBtn.style.display = "none";
+      announce("Game over. Score " + score + ".");
+    } else {
+      overlay.className = "overlay";
+      canvas.focus({ preventScroll: true });
+    }
   });
-  window.addEventListener("resize", resize);
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resize, 120);
+  });
 
   resize();
   newGame();

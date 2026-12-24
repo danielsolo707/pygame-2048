@@ -4,7 +4,7 @@ A complete terminal implementation of **2048** in pure Go: standard library
 only, zero external dependencies, ANSI 256-colour rendering, raw-mode
 keyboard input.
 
-![Screenshot](../shots/go-or-ts.png)
+Screenshot: see this station on the [live journey page](https://danielsolo707.github.io/pygame-2048/).
 
 ## Which language, honestly?
 
@@ -19,7 +19,7 @@ that toolchain, and `go test` below ran on it too.
 ## Play
 
 ```sh
-./2048            # uses the prebuilt binary
+./2048            # run the binary you just built
 ./2048 -seed 42   # reproducible board (same seed = same spawns)
 ```
 
