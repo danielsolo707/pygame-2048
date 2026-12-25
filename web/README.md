@@ -16,12 +16,15 @@ with any static server). That is all — CSS and JS are inline.
 
 - **Arrow keys** or **WASD** (also `hjkl`) to slide all tiles.
 - **Swipe** on touch screens, or drag with the mouse.
+- `U` or `Z` (also `Ctrl/Cmd+Z`) or the **Undo** button takes back the
+  last move, up to 20 moves deep. Undo also revives a lost or won board.
 - `R` or the **New Game** button restarts.
 - Two tiles with the same number merge into one; reach **2048** to win,
   then keep going if you like. The game ends when the board is full and
   no two neighbours match.
 - Score is shown live with a floating `+N` on merges; the best score is
   kept in `localStorage`.
+- Layout adapts down to 320 CSS px; swipe gestures work on touch screens.
 
 ## Implementation notes
 

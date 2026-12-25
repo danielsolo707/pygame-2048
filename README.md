@@ -1,6 +1,18 @@
 # 2048: A Time Journey
 
+[![CI](https://github.com/danielsolo707/pygame-2048/actions/workflows/python-package.yml/badge.svg)](https://github.com/danielsolo707/pygame-2048/actions/workflows/python-package.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Play in browser](https://img.shields.io/badge/play-GitHub%20Pages-brightgreen)](https://danielsolo707.github.io/pygame-2048/)
+![Stations](https://img.shields.io/badge/stations-9-blue)
+
 **▶ [Play the web station in your browser](https://danielsolo707.github.io/pygame-2048/)** — no install, just open it and slide.
+
+[![The 2048 Time Journey on GitHub Pages](docs/shots/web.png)](https://danielsolo707.github.io/pygame-2048/)
+
+**Contents:** [The heart of the journey](#the-heart-of-the-journey) ·
+[The nine stations](#the-nine-stations) · [Travelling the line](#travelling-the-line) ·
+[How to play](#how-to-play-every-station) · [Testing](#an-honest-note-on-testing) ·
+[Repository map](#repository-map) · [License](#license)
 
 What if I had learned to program forty years ago? Twenty years ago?
 Ten years ago — or next year?
@@ -43,9 +55,9 @@ finally merged the way they were supposed to.
 | 1 | The deep past | x86-64 Assembly | 1,172 | 13,104 B | [`asm/`](asm/) |
 | 2 | c. 2006 | C | 458 | 21,768 B | [`c/`](c/) |
 | 3 | c. 2010 | C++ | 660 | 45,696 B | [`cpp/`](cpp/) |
-| 4 | c. 2012 | Java | 858 | 24,637 B of classes + the JVM | [`java/`](java/) |
-| 5 | c. 2016 | JavaScript + Canvas | 473 | 18,798 B | [`web/`](web/) |
-| 6 | c. 2022 | Python + Pygame | 460 | 14,244 B of source | [`main.py`](https://github.com/danielsolo707/pygame-2048/blob/main/main.py) + [`game/`](https://github.com/danielsolo707/pygame-2048/tree/main/game) |
+| 4 | c. 2012 | Java | 858 | 24,637 B | [`java/`](java/) |
+| 5 | c. 2016 | JavaScript + Canvas | 630 | 25,835 B | [`web/`](web/) |
+| 6 | c. 2022 | Python + Pygame | 460 | 14,244 B | [`main.py`](https://github.com/danielsolo707/pygame-2048/blob/main/main.py) + [`game/`](https://github.com/danielsolo707/pygame-2048/tree/main/game) |
 | 7 | The modern era | Go | 456 + 129 | 1,605,784 B | [`go-or-ts/`](go-or-ts/) |
 | 8 | 2026 | Rust | 672 | 377,824 B | [`rust/`](rust/) |
 | 9 | 2026, pre-alpha | Blood 0.0.22 | 376 | 146,112 B | [`blood/`](blood/) |
@@ -132,6 +144,8 @@ libraries, no build step, no network requests. Tiles became objects with
 identity, so they could *slide* and *pop* instead of teleporting. This is
 also the version you can play right now, with nothing installed:
 **[play it in your browser](https://danielsolo707.github.io/pygame-2048/)**.
+Arrow keys/WASD/hjkl or swipe on touch; `U` (or `Z`) undoes the last move
+up to 20 steps back, `R` restarts. The page works down to 320 px wide.
 
 Needs only a web browser.
 
@@ -234,6 +248,23 @@ borrow checker, a language that hasn't reached 1.0.
 
 And in the middle of the line, where the journey really began, a Python
 file written by someone who was just starting — and kept going.
+
+## Repository map
+
+```text
+main.py, game/, tests/   the original Python + Pygame version (station 6)
+asm/  c/  cpp/  java/    the compiled-era stations (1-4)
+web/                     the standalone playable HTML file (station 5)
+go-or-ts/  rust/  blood/ the modern and future stations (7-9)
+docs/                    the GitHub Pages journey site (index.html + shots/)
+tools/                   update_stats.py — keeps README and site numbers honest
+.github/workflows/       CI (pytest + stats check) and Pages deploy
+```
+
+Each station folder has its own short README: what it is, what it needs,
+how to build and play it. The journey page at
+<https://danielsolo707.github.io/pygame-2048/> is generated from the same
+repository, with a screenshot and the measured size of every station.
 
 ## License
 
