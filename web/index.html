@@ -38,6 +38,8 @@
     cursor: pointer; white-space: nowrap;
   }
   button:hover { background: #6f5b47; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .actions { display: flex; gap: 8px; flex: none; }
   button:active { transform: translateY(1px); }
   .board-holder { position: relative; }
   canvas {
@@ -65,6 +67,16 @@
   :focus-visible { outline: 2px solid #776e65; outline-offset: 2px; }
   canvas:focus-visible { box-shadow: 0 0 0 3px #faf8ef, 0 0 0 6px #edc22e; outline: none; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (max-width: 420px) {
+    body { padding: 16px 10px 32px; }
+    header { gap: 8px; }
+    h1 { font-size: 42px; letter-spacing: -1px; }
+    .score-box { min-width: 0; padding: 6px 10px 8px; }
+    .score-box .value { font-size: 22px; }
+    .sub { flex-direction: column; align-items: stretch; }
+    .actions { width: 100%; }
+    .actions button { flex: 1; }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
   }
@@ -82,11 +94,14 @@
 
   <div class="sub">
     <p>Join the numbers and get to the <strong>2048 tile!</strong></p>
-    <button id="newGame" type="button">New Game</button>
+    <div class="actions">
+      <button id="undo" type="button" disabled>Undo</button>
+      <button id="newGame" type="button">New Game</button>
+    </div>
   </div>
 
   <div class="board-holder">
-    <canvas id="board" width="500" height="500" tabindex="0" role="img" aria-label="2048 game board. Use arrow keys, WASD, hjkl, or swipe. Press R to restart."></canvas>
+    <canvas id="board" width="500" height="500" tabindex="0" role="img" aria-label="2048 game board. Use arrow keys, WASD, hjkl, or swipe. Press U to undo, R to restart."></canvas>
     <div class="sr-only" aria-live="polite" id="status"></div>
     <div class="overlay" id="overlay">
       <div class="msg" id="overlayMsg" role="status">You win!</div>
@@ -100,7 +115,7 @@
   <footer>
     <strong>How to play:</strong> Use your <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> arrow keys,
     <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, <kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd>, or swipe to move the tiles.
-    <kbd>R</kbd> restarts.
+    <kbd>U</kbd> or <kbd>Z</kbd> undoes the last move, <kbd>R</kbd> restarts.
     When two tiles with the same number touch, they <strong>merge into one!</strong>
     <div class="era">Time Journey station · Web — JavaScript + HTML5 Canvas, c. 2016. One self-contained file, no dependencies.</div>
   </footer>
@@ -246,6 +261,7 @@ if (typeof document !== "undefined") (function () {
   var overlay = document.getElementById("overlay");
   var overlayMsg = document.getElementById("overlayMsg");
   var keepGoingBtn = document.getElementById("keepGoing");
+  var undoBtn = document.getElementById("undo");
   var statusEl = document.getElementById("status");
   function announce(msg) { if (statusEl) statusEl.textContent = msg; }
 
@@ -253,6 +269,8 @@ if (typeof document !== "undefined") (function () {
   var animating = false, over = false, won = false, keepPlaying = false;
   var gameGen = 0, pendingDir = null, popups = [];
   var view = 500; // CSS pixels; canvas backing store scaled by DPR
+  var history = [], MAX_UNDO = 20;
+  function syncUndo() { if (undoBtn) undoBtn.disabled = history.length === 0 || animating; }
 
   try { best = Math.max(0, parseInt(localStorage.getItem("best2048") || "0", 10) || 0); } catch (e) { best = 0; }
 
@@ -283,6 +301,7 @@ if (typeof document !== "undefined") (function () {
     gameGen++; pendingDir = null; clearSwipe();
     popups.forEach(function (el) { el.remove(); }); popups = [];
     tiles = []; score = 0; over = false; won = false; keepPlaying = false; animating = false;
+    history = []; syncUndo();
     overlay.className = "overlay";
     keepGoingBtn.style.display = "";
     spawn(); spawn();
@@ -312,6 +331,10 @@ if (typeof document !== "undefined") (function () {
   function tryMove(dir) {
     if (over || (won && !keepPlaying)) return;
     if (animating) { pendingDir = dir; return; }
+    var snap = {
+      tiles: tiles.map(function (t) { return { value: t.value, r: t.r, c: t.c }; }),
+      score: score, won: won, over: over, keepPlaying: keepPlaying
+    };
     var v = DIRS[dir];
     var grid = [], r, c;
     for (r = 0; r < SIZE; r++) { grid.push([]); for (c = 0; c < SIZE; c++) grid[r].push(null); }
@@ -353,7 +376,10 @@ if (typeof document !== "undefined") (function () {
     });
     if (!moved) return;
 
+    history.push(snap);
+    if (history.length > MAX_UNDO) history.shift();
     animating = true;
+    syncUndo();
     var gen = gameGen;
     var start = performance.now();
     tiles.forEach(function (t) { t.slideStart = start; });
@@ -371,6 +397,7 @@ if (typeof document !== "undefined") (function () {
       updateScore(gained);
       spawn();
       animating = false;
+      syncUndo();
       var b = numericBoard();
       if (!won && hasWon(b)) {
         won = true;
@@ -395,6 +422,26 @@ if (typeof document !== "undefined") (function () {
       var queued = pendingDir; pendingDir = null;
       if (queued && !over && !(won && !keepPlaying)) tryMove(queued);
     });
+  }
+
+  function undo() {
+    if (animating || !history.length) return;
+    var s = history.pop();
+    gameGen++; pendingDir = null; clearSwipe();
+    popups.forEach(function (el) { el.remove(); }); popups = [];
+    var now = performance.now();
+    tiles = s.tiles.map(function (t) {
+      return { id: nextId++, value: t.value, r: t.r, c: t.c,
+               fromR: t.r, fromC: t.c, born: now - SPAWN_MS, popAt: 0, dead: false };
+    });
+    score = s.score; won = s.won; over = s.over; keepPlaying = s.keepPlaying;
+    animating = false;
+    overlay.className = "overlay";
+    keepGoingBtn.style.display = "";
+    updateScore(0);
+    syncUndo();
+    announce("Undo. Score " + score + ".");
+    draw(now);
   }
 
   /* ---------- rendering ---------- */
@@ -462,11 +509,17 @@ if (typeof document !== "undefined") (function () {
     h: "left", l: "right", k: "up", j: "down"
   };
   document.addEventListener("keydown", function (e) {
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === "z" || e.key === "Z")) {
+      e.preventDefault(); undo(); return;
+    }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     var dir = KEYMAP[e.key];
     if (dir) {
       if (over || (won && !keepPlaying)) return; /* let the page scroll */
       e.preventDefault(); tryMove(dir);
+    }
+    else if (e.key === "u" || e.key === "U" || e.key === "z" || e.key === "Z") {
+      e.preventDefault(); undo();
     }
     else if (e.key === "r" || e.key === "R") newGame();
   });
@@ -540,6 +593,9 @@ if (typeof document !== "undefined") (function () {
   });
   window.addEventListener("blur", clearSwipe);
 
+  undoBtn.addEventListener("click", function () {
+    undo(); canvas.focus({ preventScroll: true });
+  });
   document.getElementById("newGame").addEventListener("click", function () {
     newGame(); canvas.focus({ preventScroll: true });
   });
