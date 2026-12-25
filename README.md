@@ -57,10 +57,10 @@ finally merged the way they were supposed to.
 | 3 | c. 2010 | C++ | 660 | 45,696 B | [`cpp/`](cpp/) |
 | 4 | c. 2012 | Java | 858 | 24,637 B | [`java/`](java/) |
 | 5 | c. 2016 | JavaScript + Canvas | 630 | 25,835 B | [`web/`](web/) |
-| 6 | c. 2022 | Python + Pygame | 460 | 14,244 B | [`main.py`](https://github.com/danielsolo707/pygame-2048/blob/main/main.py) + [`game/`](https://github.com/danielsolo707/pygame-2048/tree/main/game) |
+| 6 | c. 2022 | Python + Pygame | 457 | 14,168 B | [`main.py`](https://github.com/danielsolo707/pygame-2048/blob/main/main.py) + [`game/`](https://github.com/danielsolo707/pygame-2048/tree/main/game) |
 | 7 | The modern era | Go | 456 + 129 | 1,605,784 B | [`go-or-ts/`](go-or-ts/) |
-| 8 | 2026 | Rust | 672 | 377,824 B | [`rust/`](rust/) |
-| 9 | 2026, pre-alpha | Blood 0.0.22 | 376 | 146,112 B | [`blood/`](blood/) |
+| 8 | 2026 | Rust | 683 | 377,816 B | [`rust/`](rust/) |
+| 9 | 2026, pre-alpha | Blood 0.0.23 | 377 | 243,976 B | [`blood/`](blood/) |
 
 Line counts are `wc -l` of the main source file(s), tests included
 except Go, where they are listed separately (456 + 129). Sizes are
@@ -203,9 +203,10 @@ cd rust && cargo run --release
 ### 9. Blood — 2026, just released, pre-alpha
 
 The last station isn't history yet. Blood is a brand-new systems
-language, version 0.0.22, explicitly pre-alpha: no backward
-compatibility promised, not for production. 376 lines, tests included
-— the fewest on the journey — and a 142.7 KiB binary. Building a
+language (written on v0.0.22, verified on **v0.0.23**), explicitly
+pre-alpha: no backward compatibility promised, not for production. 377
+lines, tests included — the fewest on the journey — and a 238 KiB
+binary (up from 142.7 KiB in v0.0.22 as the pre-alpha toolchain evolved). Building a
 complete game in a language this young means meeting its rough edges personally. That's
 the point of ending here: the journey doesn't stop at the present, it
 leans into whatever comes next.

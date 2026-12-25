@@ -5,8 +5,8 @@ the new systems language from the OpenCode/Anomaly team.
 
 > **Warning: Blood is early pre-alpha** (released 2026-12-22, no backward
 > compatibility before 1.0, unaudited crypto/TLS — do not use in production).
-> This game was built and tested with **Blood v0.0.22**; expect the language
-> and its tooling to change under it.
+> Originally written with Blood v0.0.22 and rebuilt/verified on **Blood
+> v0.0.23**; expect the language and its tooling to keep shifting under it.
 
 Screenshot: see this station on the [live journey page](https://danielsolo707.github.io/pygame-2048/).
 
@@ -44,8 +44,9 @@ blood build -o ./game2048
 ```
 
 `pty_test.py` drives the built binary in a real PTY (WASD, arrow keys,
-restart, quit), asserts the game state, and renders the final frame to
-the live journey page:
+restart, quit), asserts the game state, and writes the final frame to
+`blood/blood.png` (the live journey page embeds a WebP copy of the
+captured frame):
 
 ```sh
 python3 pty_test.py
@@ -65,7 +66,10 @@ python3 pty_test.py
   a 4 with 10% probability, otherwise a 2.
 - No external packages: an earlier experiment with `pkg/terminal` was
   dropped — `std.sys.Tty` in std was all this game needed.
-- Built binary: 146,112 bytes (143 KiB), stripped x86-64 ELF.
+- Built binary: 243,976 bytes (238 KiB), stripped x86-64 ELF (rebuilt and
+  verified with Blood v0.0.23 and Clang 18 on Linux x86-64; foreground
+  contrast for `8` and `128+` is fixed in `main.blood`). Previously
+  146,112 B on Blood v0.0.22.
 
 ## Blood first impressions (v0.0.22)
 

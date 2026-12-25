@@ -53,7 +53,7 @@ tile is drawn bold.
 | `game.go` | Pure game logic (board, slide/merge, spawn, win/lose) — no terminal code |
 | `main.go` | Terminal UI: raw mode via Linux `termios` ioctls, ANSI rendering, key parsing |
 | `game_test.go` | Unit tests for merge rules, directions, no-op moves, win/lose, seeded boards |
-| `2048` | Prebuilt static binary (linux/amd64, stripped, ~1.6 MB) |
+| `2048` | Built locally by `make` (linux/amd64 static binary, stripped, ~1.6 MB; not committed) |
 
 Raw mode is done by hand with `TCGETS`/`TCSETS` ioctls instead of
 `golang.org/x/term`, which keeps the module dependency-free. If stdin is not
@@ -69,9 +69,9 @@ go test -v ./...  # 6/6 PASS: slide/merge table, merge+spawn, 4 directions,
 
 Plus a PTY drive of the real binary: arrow keys and WASD moved the board
 (move counter 0→6), `R` reset it to 0, and `Q`, `Esc`, and `Ctrl-C` each
-exited cleanly with code 0. The screenshot above is a real captured ANSI
-frame (a greedy auto-player reached a 512 tile, score 6140, seed 2024),
-rendered to PNG with its original 256-colour palette.
+exited cleanly with code 0. The screenshot on the live journey page is a
+real captured ANSI frame (Score 652, Moves 82, max tile 64), rendered to
+PNG with its original 256-colour palette.
 
 ## Limitations
 

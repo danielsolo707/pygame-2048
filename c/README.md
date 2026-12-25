@@ -6,7 +6,7 @@ would have been written — a single `.c` file, a Makefile, raw terminal
 input, ANSI colour, and a best score kept in a dotfile in your home
 directory. No engine, no framework, no dependencies beyond libc.
 
-![screenshot](c.png)
+Screenshot: see this station on the [live journey page](https://danielsolo707.github.io/pygame-2048/).
 
 ## Build and run
 
@@ -70,5 +70,5 @@ play the same; only the plumbing would differ.
 - The game was also driven end-to-end through a pseudo-terminal:
   arrow keys and WASD, a full heuristic game to game-over (score
   1940, best tile 128), `R` restart, and a clean `Q` exit with the
-  terminal restored. The screenshot above is a real frame from that
-  session, rendered from the game's own ANSI output.
+  terminal restored. The screenshot on the live journey page is a real
+  frame from that session, rendered from the game's own ANSI output.

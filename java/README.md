@@ -83,5 +83,6 @@ The build machine had no JDK installed, so a portable Amazon Corretto
   score of 2188, plus undo, restart cancel/confirm, quit, and Ctrl-C —
   with the tty settings (canonical mode + echo) verified restored after
   both quit and Ctrl-C. Line mode over a pipe was tested too.
-- The screenshot above is rendered from the actual ANSI bytes captured
-  from that pseudo-terminal run (seed 361, after move 160) — not a mock-up.
+- The screenshot on the live journey page is rendered from the actual
+  ANSI bytes captured from that pseudo-terminal run (seed 361, after
+  move 160) — not a mock-up.

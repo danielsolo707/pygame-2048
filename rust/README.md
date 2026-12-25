@@ -74,9 +74,10 @@ everything below was compiled and run — nothing is claimed untested.
   One self-test expectation was initially wrong (undo score) and was
   caught by running it; fixed and re-verified.
 - **Real PTY test** via tmux: launched with `GAME2048_SEED=2048`, sent
-  the WASD sequence `asdwasdwaasddwwssaa`, reached **Score 80 / Moves 19**
-  (the screenshot above is that exact frame, captured with
-  `tmux capture-pane -e` and rendered to PNG). Separately verified in a
+  the WASD sequence `asdwasdwaasddwwssaa`, reached **Score 80 / Moves 19**.
+  The screenshot on the live journey page is a captured frame from a
+  longer session (**Score 1036 / Moves 120**), rendered via
+  `tmux capture-pane -e` to PNG. Separately verified in a
   PTY: arrow keys move, `u` undoes (Moves 4 → 3), `r` restarts
   (Score 0, best kept), lone `Esc` quits, and `q` quits cleanly.
 - Release binary: **377,824 bytes** (369 KiB), stripped, LTO enabled.
@@ -94,6 +95,7 @@ README.md      this file
 ## Limitations
 
 - Assumes a Unix terminal with `stty` and 256-colour ANSI support
-  (Linux/macOS). On Windows there is no `stty`, so input would fall back
-  to line-buffered mode.
+  (Linux/macOS; uses `-f` on BSD/macOS and `-F` on GNU/Linux). On Windows
+  there is no `stty`, so input would fall back to line-buffered mode.
 - Best score lives only for the session; it is not persisted to disk.
+- The recorded release binary size (`377,816 B`) is from the stripped Linux x86-64 build (rustc 1.101.0).

@@ -288,7 +288,18 @@ impl Drop for RawGuard {
 fn stty_command(via_dev_tty: bool) -> Command {
     let mut cmd = Command::new("stty");
     if via_dev_tty {
-        cmd.args(["-F", "/dev/tty"]);
+        // BSD/macOS stty uses -f; GNU/Linux stty uses -F.
+        let flag = if cfg!(any(
+            target_os = "macos",
+            target_os = "freebsd",
+            target_os = "openbsd",
+            target_os = "netbsd"
+        )) {
+            "-f"
+        } else {
+            "-F"
+        };
+        cmd.args([flag, "/dev/tty"]);
     }
     cmd
 }

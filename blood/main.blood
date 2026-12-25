@@ -235,7 +235,8 @@ pub fn Game.render(g: Game) -> str {
             s.push("  ")
             for c in 0..4 {
                 let v = g.board[r * 4 + c]
-                let fg: u64 = if v <= 4 { 59 } else { 255 }
+                // Dark text on light/neon backgrounds (2, 4, 8, 128+) for readable contrast.
+                let fg: u64 = if v <= 4 { 59 } else if v == 8 || v >= 128 { 232 } else { 255 }
                 s.push("\u{1b}[1;48;5;${tile_bg(v)};38;5;${fg}m")
                 if sub == 1 {
                     s.push(centered(v))

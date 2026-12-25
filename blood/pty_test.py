@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BIN = os.path.join(HERE, "game2048")
-SHOT = os.path.join(HERE, "..", "shots", "blood.png")
+SHOT = os.path.join(HERE, "blood.png")
 COLS, ROWS = 50, 26
 
 

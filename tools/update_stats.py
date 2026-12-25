@@ -9,6 +9,7 @@ Usage:
   python3 tools/update_stats.py          # rewrite stats in README + docs page
   python3 tools/update_stats.py --check  # exit 1 if the files are out of date
 """
+import json
 import math
 import re
 import sys
@@ -37,9 +38,9 @@ STATIONS = [
          sources=["go-or-ts/main.go", "go-or-ts/game.go"], test_sources=["go-or-ts/game_test.go"],
          size=1605784, stat="Static binary", count_label="+ {tests} tests"),
     dict(key="rust", n=8, era="2026", lang="Rust", link="[`rust/`](rust/)",
-         sources=["rust/src/main.rs"], size=377824, stat="Binary", count_label="incl. tests"),
-    dict(key="blood", n=9, era="2026, pre-alpha", lang="Blood 0.0.22", link="[`blood/`](blood/)",
-         sources=["blood/main.blood"], size=146112, stat="Binary"),
+         sources=["rust/src/main.rs"], size=377816, stat="Binary", count_label="incl. tests"),
+    dict(key="blood", n=9, era="2026, pre-alpha", lang="Blood 0.0.23", link="[`blood/`](blood/)",
+         sources=["blood/main.blood"], size=243976, stat="Binary"),
 ]
 # names used in the size-comparison chart on the docs page
 CHART_NAME = {
@@ -54,9 +55,15 @@ SORT_KEY = {"asm": "assembly", "web": "web", "java": "java", "python": "python",
             "cpp": "c++", "blood": "blood", "rust": "rust", "go": "go", "c": "c"}
 
 
+def read_lf_bytes(path: Path) -> bytes:
+    return path.read_bytes().replace(b"\r\n", b"\n")
+
+
 def count_lines(path: Path) -> int:
-    with path.open("rb") as f:
-        return sum(1 for _ in f)
+    data = read_lf_bytes(path)
+    if not data:
+        return 0
+    return data.count(b"\n") + (0 if data.endswith(b"\n") else 1)
 
 
 def expand(pattern: str):
@@ -69,7 +76,7 @@ def station_numbers(st: dict) -> dict:
     files = [p for pattern in st["sources"] for p in expand(pattern)]
     lines = sum(count_lines(p) for p in files)
     if st["size"] is None:
-        size = sum(p.stat().st_size for p in files)
+        size = sum(len(read_lf_bytes(p)) for p in files)
     else:
         size = st["size"]
     tests = None
@@ -164,17 +171,46 @@ def update_docs(text: str, data) -> str:
                     f'      <div class="cmp-bar"><div class="fill" style="--w:{width_pct(st["size_value"])}"></div></div>'
                     f'<span class="bytes">{fmt(st["size_value"])} B</span></div>')
     start_marker = '    <div class="cmp-row'
-    axis_marker = '    <div class="cmp-axis">'
     a = text.index(start_marker)
-    b = text.index(axis_marker, a)
+    axis_m = re.search(r'    <div class="cmp-axis"[^>]*>', text[a:])
+    if not axis_m:
+        raise SystemExit("docs comparison axis not found")
+    b = a + axis_m.start()
     text = text[:a] + "\n".join(rows) + "\n\n" + text[b:]
+
+    # Sync embedded JSON metrics block when present (used by interactive lenses & diff UI).
+    stats_pat = re.compile(
+        r'(<script id="station-stats" type="application/json">\n?)(.*?)(\n?</script>)',
+        re.S,
+    )
+    if stats_pat.search(text):
+        payload = {
+            st["key"]: {
+                "n": st["n"],
+                "name": CHART_NAME[st["key"]],
+                "era": st["era"],
+                "lang": st["lang"],
+                "lines": st["lines_value"],
+                "tests": st["tests_value"],
+                "size": st["size_value"],
+                "stat": st["stat"],
+                "sizeNote": st.get("size_note") or "",
+                "sizeHuman": human_size(st["size_value"]),
+                "bytesPerLine": round(st["size_value"] / max(1, st["lines_value"]), 1),
+                "widthPct": float(width_pct(st["size_value"]).rstrip("%")),
+            }
+            for st in sorted(data, key=lambda x: x["n"])
+        }
+        encoded = json.dumps(payload, ensure_ascii=False, indent=2)
+        text = stats_pat.sub(lambda mm: mm.group(1) + encoded + mm.group(3), text, count=1)
+
     return text
 
 
 def main() -> int:
     data = [station_numbers(st) for st in STATIONS]
-    readme_old = README.read_text()
-    docs_old = DOCS.read_text()
+    readme_old = README.read_text(encoding="utf-8")
+    docs_old = DOCS.read_text(encoding="utf-8")
     readme_new = update_readme(readme_old, data)
     docs_new = update_docs(docs_old, data)
     if "--check" in sys.argv:
@@ -188,8 +224,8 @@ def main() -> int:
             return 1
         print("Stats are up to date.")
         return 0
-    README.write_text(readme_new)
-    DOCS.write_text(docs_new)
+    README.write_text(readme_new, encoding="utf-8", newline="\n")
+    DOCS.write_text(docs_new, encoding="utf-8", newline="\n")
     for st in data:
         print(f"{st['key']:7} {lines_readme(st):>10} lines  {fmt(st['size_value']):>11} B  {width_pct(st['size_value'])}")
     return 0
