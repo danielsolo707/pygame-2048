@@ -1935,7 +1935,7 @@ if (typeof document !== "undefined") (function () {
     });
     score = s.score; won = s.won; over = s.over; keepPlaying = s.keepPlaying;
     animating = false;
-    overlay.className = "overlay";
+    overlay.className = "g-overlay";
     keepGoingBtn.style.display = "";
     updateScore(0);
     syncUndo();
@@ -2109,11 +2109,11 @@ if (typeof document !== "undefined") (function () {
       /* won and lost on the same move: the board is already dead */
       over = true;
       overlayMsg.textContent = "Game over!";
-      overlay.className = "overlay show lose";
+      overlay.className = "g-overlay show lose";
       keepGoingBtn.style.display = "none";
       announce("Game over. Score " + score + ".");
     } else {
-      overlay.className = "overlay";
+      overlay.className = "g-overlay";
       canvas.focus({ preventScroll: true });
     }
   });
@@ -2350,7 +2350,7 @@ if (typeof document !== "undefined") (function () {
     } else if (lens === "lines") {
       axisHtml = '<span class="tick-start" style="left:0%">0</span><span style="left:25%">325</span><span style="left:50%">650</span><span style="left:75%">975</span><span class="tick-end" style="left:100%">1,300</span>';
     } else {
-      axisHtml = '<span class="tick-start" style="left:0%">5 B/ln</span><span style="left:23.3%">25</span><span style="left:43.4%">100</span><span style="left:76.7%">1,000</span><span class="tick-end" style="left:100%">5,000 B/ln</span>';
+      axisHtml = '<span class="tick-start" style="left:0%">5 B</span><span style="left:23.3%">25</span><span style="left:43.4%">100</span><span style="left:76.7%">1K</span><span class="tick-end" style="left:100%">5K B/ln</span>';
     }
     if (cmpRowsWrap && axis) {
       Array.prototype.slice.call(cmpRowsWrap.querySelectorAll(".cmp-row")).forEach(function (n) { n.remove(); });

@@ -156,7 +156,7 @@ Needs only a web browser.
 ### 6. Python + Pygame — c. 2022 · where I started
 
 The heart of the journey, and the only station that isn't a
-reconstruction. 460 lines, 14,244 B of source, written by a beginner
+reconstruction. 457 lines, 14,168 B of source, written by a beginner
 with no AI to ask — just documentation, trial, error, and the particular
 joy of a merge finally working. If you read one version to understand
 what this repository is about, read this one.
