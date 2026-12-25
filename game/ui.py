@@ -157,13 +157,27 @@ class GameApp:
         box = pygame.Rect(x, y, 90, 55)
         pygame.draw.rect(self.window, C.SCORE_BOX_COLOR, box, border_radius=6)
         label_s = self.font_sm.render(label, True, C.FONT_LIGHT)
-        value_s = self.font_md.render(str(value), True, C.WHITE)
+        value_s = self._fit_score(str(value), box.width - 8)
         self.window.blit(
             label_s, (box.centerx - label_s.get_width() // 2, box.y + 6)
         )
+        value_h = box.height - 24 - 4
         self.window.blit(
-            value_s, (box.centerx - value_s.get_width() // 2, box.y + 24)
+            value_s,
+            (box.centerx - value_s.get_width() // 2,
+             box.y + 24 + (value_h - value_s.get_height()) // 2),
         )
+
+    def _fit_score(self, text: str, max_width: int) -> pygame.Surface:
+        """Render a score so it always stays inside its box, even at 8+ digits."""
+        for font in (self.font_md, self.font_sm):
+            surf = font.render(text, True, C.WHITE)
+            if surf.get_width() <= max_width:
+                return surf
+        surf = self.font_sm.render(text, True, C.WHITE)
+        scale = max_width / surf.get_width()
+        size = (max_width, max(1, round(surf.get_height() * scale)))
+        return pygame.transform.smoothscale(surf, size)
 
     def _draw_board(self) -> None:
         board_rect = pygame.Rect(0, C.HEADER_HEIGHT, C.BOARD_SIZE, C.BOARD_SIZE)

@@ -1,0 +1,75 @@
+name: Stations
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web-logic:
+    name: Shared browser logic (Node)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check both pages embed web/core.js verbatim
+        run: python3 tools/embed_logic.py --check
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test web/core.js
+        run: node --test tests/js/*.test.js
+
+  stations:
+    name: Build + self-test (${{ matrix.station }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        station: [c, cpp, go, java, rust]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: C build + self-test
+        if: matrix.station == 'c'
+        run: make -C c 2048 && ./c/2048 --test
+
+      - name: C++ build + self-test
+        if: matrix.station == 'cpp'
+        run: make -C cpp 2048 && ./cpp/2048 --self-test
+
+      - uses: actions/setup-go@v5
+        if: matrix.station == 'go'
+        with:
+          go-version-file: go-or-ts/go.mod
+
+      - name: Go vet + unit tests
+        if: matrix.station == 'go'
+        working-directory: go-or-ts
+        run: |
+          go vet ./...
+          go test -v ./...
+
+      - uses: actions/setup-java@v4
+        if: matrix.station == 'java'
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Java compile + self-test
+        if: matrix.station == 'java'
+        run: |
+          mkdir -p /tmp/java-build
+          javac -d /tmp/java-build java/Main.java
+          java -cp /tmp/java-build Main --self-test
+
+      - name: Rust tests
+        if: matrix.station == 'rust'
+        run: cargo test --manifest-path rust/Cargo.toml

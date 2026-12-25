@@ -25,7 +25,7 @@ SHA-256 checksums and installs into `~/.blood`):
 curl -fsSLO https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh
 sh install.sh
 export PATH="$HOME/.blood/bin:$PATH"
-blood --version   # blood 0.0.22
+blood --version   # blood 0.0.23
 ```
 
 > Tip from this build: if `/tmp` is a small tmpfs, the download fails with
@@ -54,7 +54,7 @@ python3 pty_test.py
 
 ## Implementation notes
 
-- One file, `main.blood` (376 lines including tests). The board is a flat
+- One file, `main.blood` (377 lines including tests). The board is a flat
   `Vec<u64>` of 16 cells; one `slide(dir)` handles all four directions by
   mapping each line's positions through `cell_index`, so merge rules exist
   exactly once.

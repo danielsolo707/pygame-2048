@@ -20,6 +20,15 @@ htmlcov/
 # Game local state
 .best_score.json
 
+# Station build outputs and screenshots written by pty_test.py
+c/2048
+cpp/2048
+go-or-ts/2048
+rust/target/
+blood/game2048
+blood/blood.png
+*.class
+
 # OS / IDE
 .DS_Store
 Thumbs.db

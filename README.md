@@ -56,8 +56,8 @@ finally merged the way they were supposed to.
 | 2 | c. 2006 | C | 458 | 21,768 B | [`c/`](c/) |
 | 3 | c. 2010 | C++ | 660 | 45,696 B | [`cpp/`](cpp/) |
 | 4 | c. 2012 | Java | 858 | 24,637 B | [`java/`](java/) |
-| 5 | c. 2016 | JavaScript + Canvas | 630 | 25,835 B | [`web/`](web/) |
-| 6 | c. 2022 | Python + Pygame | 457 | 14,168 B | [`main.py`](https://github.com/danielsolo707/pygame-2048/blob/main/main.py) + [`game/`](https://github.com/danielsolo707/pygame-2048/tree/main/game) |
+| 5 | c. 2016 | JavaScript + Canvas | 635 | 26,154 B | [`web/`](web/) |
+| 6 | c. 2022 | Python + Pygame | 471 | 14,825 B | [`main.py`](https://github.com/danielsolo707/pygame-2048/blob/main/main.py) + [`game/`](https://github.com/danielsolo707/pygame-2048/tree/main/game) |
 | 7 | The modern era | Go | 456 + 129 | 1,605,784 B | [`go-or-ts/`](go-or-ts/) |
 | 8 | 2026 | Rust | 683 | 377,816 B | [`rust/`](rust/) |
 | 9 | 2026, pre-alpha | Blood 0.0.23 | 377 | 243,976 B | [`blood/`](blood/) |
@@ -236,9 +236,15 @@ written. The terminal versions were driven in a real pseudo-terminal
 built-in self-tests or unit tests: the no-double-merge rule, all four
 directions, win and game-over detection, spawn behaviour. The web
 version's logic was tested under Node and played through with a stubbed
-DOM. Where a station hit a real limitation — missing ncurses headers, a
-Go toolchain that had to be fetched first, a pre-alpha language — its
-README says so plainly instead of papering over it.
+DOM. That browser logic now lives in one file, `web/core.js`; the
+journey page and the standalone `web/index.html` both embed it verbatim
+(checked in CI by `tools/embed_logic.py --check` and `tests/js/`), so
+there is only one copy to edit. GitHub Actions also builds and
+self-tests the C, C++, Go, Java and Rust stations on every push; the
+Python suite runs on three Python versions. Where a station hit a real
+limitation — missing ncurses headers, a Go toolchain that had to be
+fetched first, a pre-alpha language — its README says so plainly
+instead of papering over it.
 
 That honesty is part of the exhibit. These are small programs, and none
 of them pretends to be more than it is. But each one runs, each one
@@ -256,10 +262,16 @@ file written by someone who was just starting — and kept going.
 main.py, game/, tests/   the original Python + Pygame version (station 6)
 asm/  c/  cpp/  java/    the compiled-era stations (1-4)
 web/                     the standalone playable HTML file (station 5)
+web/core.js              the one copy of the browser 2048 rules, embedded into
+                         web/index.html and docs/index.html
 go-or-ts/  rust/  blood/ the modern and future stations (7-9)
 docs/                    the GitHub Pages journey site (index.html + shots/)
-tools/                   update_stats.py — keeps README and site numbers honest
-.github/workflows/       CI (pytest + stats check) and Pages deploy
+tools/                   update_stats.py (keeps README/site numbers honest),
+                         embed_logic.py (syncs core.js into both pages),
+                         make_og.py (rebuilds the 1200x630 social preview)
+tests/                   pytest for the Python game; tests/js/ for web/core.js
+.github/workflows/       CI (pytest, Node logic tests, station builds, stats
+                         check) and Pages deploy
 ```
 
 Each station folder has its own short README: what it is, what it needs,
